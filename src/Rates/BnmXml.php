@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace BazMaster\MoldovaKit\Rates;
 
-use DateTimeImmutable;
+use InvalidArgumentException;
 use SimpleXMLElement;
 
 /**
@@ -15,21 +15,13 @@ use SimpleXMLElement;
  */
 final class BnmXml
 {
-    /**
-     * @return RateSheet|null null when the answer is correct but has no rates
-     *
-     * @throws BnmUnavailable
-     */
-    public static function parse(string $xml): ?RateSheet
+    /** @throws BnmUnavailable */
+    public static function parse(string $xml): RateSheet
     {
         $root = self::load($xml);
 
-        if ($root === null || $root->getName() !== 'ValCurs') {
+        if ($root === null || $root->getName() !== 'ValCurs' || count($root->Valute) === 0) {
             throw new BnmUnavailable('The answer of BNM is not the expected XML.');
-        }
-
-        if (count($root->Valute) === 0) {
-            return null;
         }
 
         $date = Day::fromBnm((string) $root['Date'])
@@ -38,13 +30,18 @@ final class BnmXml
         $rates = [];
 
         foreach ($root->Valute as $entry) {
-            $rate = self::rate($entry, $date);
+            $currency = (string) $entry->CharCode;
+            $nominal = filter_var((string) $entry->Nominal, FILTER_VALIDATE_INT);
 
-            if (isset($rates[$rate->currency])) {
-                throw new BnmUnavailable("The answer of BNM has two rates for {$rate->currency}.");
+            if ($nominal === false || isset($rates[$currency])) {
+                throw new BnmUnavailable('The answer of BNM has a rate that cannot be read.');
             }
 
-            $rates[$rate->currency] = $rate;
+            try {
+                $rates[$currency] = new Rate($currency, $nominal, (string) $entry->Value, $date);
+            } catch (InvalidArgumentException $exception) {
+                throw new BnmUnavailable('The answer of BNM has a rate that cannot be read.', previous: $exception);
+            }
         }
 
         return new RateSheet($date, $rates);
@@ -62,23 +59,5 @@ final class BnmXml
         }
 
         return $root === false ? null : $root;
-    }
-
-    private static function rate(SimpleXMLElement $entry, DateTimeImmutable $date): Rate
-    {
-        $currency = trim((string) $entry->CharCode);
-        $nominal = trim((string) $entry->Nominal);
-        $value = trim((string) $entry->Value);
-
-        $isValid = preg_match('/^[A-Z]{3}$/D', $currency) === 1
-            && preg_match('/^[1-9]\d{0,8}$/D', $nominal) === 1
-            && preg_match('/^\d{1,9}(\.\d{1,10})?$/D', $value) === 1
-            && trim($value, '0.') !== '';
-
-        if (! $isValid || ! is_numeric($value)) {
-            throw new BnmUnavailable('The answer of BNM has a rate that cannot be read.');
-        }
-
-        return new Rate($currency, (int) $nominal, $value, $date);
     }
 }

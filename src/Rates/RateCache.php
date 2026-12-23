@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace BazMaster\MoldovaKit\Rates;
 
 use DateTimeImmutable;
+use InvalidArgumentException;
 use Psr\SimpleCache\CacheInterface;
 
 /**
@@ -20,60 +21,50 @@ final readonly class RateCache
 
     public function __construct(private CacheInterface $cache) {}
 
-    /** @return array{sheet: RateSheet, fetchedAt: int}|null */
-    public function get(DateTimeImmutable $day): ?array
+    /** Returns null when there is no entry or the entry is damaged. */
+    public function get(DateTimeImmutable $day): ?RateSheet
     {
         $entry = $this->cache->get(self::key($day));
 
-        if (! is_array($entry) || ! is_string($entry['date'] ?? null) || ! is_int($entry['fetched_at'] ?? null)) {
-            return null;
-        }
-
-        $date = Day::fromBnm($entry['date']);
-
-        if ($date === null || ! is_array($entry['rates'] ?? null)) {
+        if (! is_array($entry) || $entry === []) {
             return null;
         }
 
         $rates = [];
 
-        foreach ($entry['rates'] as $currency => $rate) {
-            if (! is_string($currency) || ! is_array($rate)) {
+        foreach ($entry as $currency => $rate) {
+            [$nominal, $value] = is_array($rate) ? [$rate['nominal'] ?? null, $rate['value'] ?? null] : [null, null];
+
+            if (! is_string($currency) || ! is_int($nominal) || ! is_string($value)) {
                 return null;
             }
 
-            [$nominal, $value] = [$rate['nominal'] ?? null, $rate['value'] ?? null];
-
-            if (! is_int($nominal) || ! is_string($value) || ! is_numeric($value)) {
+            try {
+                $rates[$currency] = new Rate($currency, $nominal, $value, $day);
+            } catch (InvalidArgumentException) {
                 return null;
             }
-
-            $rates[$currency] = new Rate($currency, $nominal, $value, $date);
         }
 
-        return ['sheet' => new RateSheet($date, $rates), 'fetchedAt' => $entry['fetched_at']];
+        return new RateSheet($day, $rates);
     }
 
-    public function put(DateTimeImmutable $day, RateSheet $sheet, int $fetchedAt): void
+    public function put(RateSheet $sheet): void
     {
-        $this->cache->set(self::key($day), [
-            'date' => $sheet->date->format('d.m.Y'),
-            'fetched_at' => $fetchedAt,
-            'rates' => array_map(
-                fn (Rate $rate): array => ['nominal' => $rate->nominal, 'value' => $rate->value],
-                $sheet->rates,
-            ),
-        ], self::KEEP_SECONDS);
+        $this->cache->set(self::key($sheet->date), array_map(
+            fn (Rate $rate): array => ['nominal' => $rate->nominal, 'value' => $rate->value],
+            $sheet->rates,
+        ), self::KEEP_SECONDS);
     }
 
-    public function rememberFailure(int $seconds): void
+    public function rememberFailure(DateTimeImmutable $day, int $seconds): void
     {
-        $this->cache->set(self::PREFIX.'down', true, $seconds);
+        $this->cache->set(self::key($day).'.failed', true, $seconds);
     }
 
-    public function failedRecently(): bool
+    public function failedRecently(DateTimeImmutable $day): bool
     {
-        return $this->cache->get(self::PREFIX.'down') === true;
+        return $this->cache->get(self::key($day).'.failed') === true;
     }
 
     private static function key(DateTimeImmutable $day): string

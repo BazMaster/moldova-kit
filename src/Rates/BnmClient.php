@@ -22,11 +22,10 @@ final readonly class BnmClient
     ) {}
 
     /**
-     * @return RateSheet|null null when BNM has no rates for this day
-     *
      * @throws BnmUnavailable
+     * @throws RatesNotPublished
      */
-    public function fetch(DateTimeInterface $date): ?RateSheet
+    public function fetch(DateTimeInterface $date): RateSheet
     {
         $url = $this->endpoint.'?get_xml=1&date='.$date->format('d.m.Y');
 
@@ -36,10 +35,21 @@ final readonly class BnmClient
             throw new BnmUnavailable('BNM could not be reached.', previous: $exception);
         }
 
+        // This is how BNM says that it has no rates for the day.
+        if ($response->getStatusCode() === 404) {
+            throw new RatesNotPublished($date);
+        }
+
         if ($response->getStatusCode() !== 200) {
             throw new BnmUnavailable("BNM answered with status {$response->getStatusCode()}.");
         }
 
-        return BnmXml::parse((string) $response->getBody());
+        $sheet = BnmXml::parse((string) $response->getBody());
+
+        if ($sheet->date->format('Y-m-d') !== $date->format('Y-m-d')) {
+            throw new BnmUnavailable('BNM answered with rates of another day.');
+        }
+
+        return $sheet;
     }
 }

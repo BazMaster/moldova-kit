@@ -20,9 +20,11 @@ final readonly class Rate
     private const int PER_UNIT_SCALE = 8;
 
     /**
-     * @param  numeric-string  $value  lei for $nominal units
-     * @param  DateTimeImmutable  $date  the day BNM set this rate for; it can be earlier than the day you asked for
-     * @param  bool  $isStale  true when BNM could not be reached and this is the last known rate from the cache
+     * @param  string  $value  lei for $nominal units
+     * @param  DateTimeImmutable  $date  the day of the rate; for a stale rate it is earlier than the day you asked for
+     * @param  bool  $isStale  true when BNM gave no answer and this is the last known rate from the cache
+     *
+     * @throws InvalidArgumentException when the parts cannot be a rate
      */
     public function __construct(
         public string $currency,
@@ -30,7 +32,16 @@ final readonly class Rate
         public string $value,
         public DateTimeImmutable $date,
         public bool $isStale = false,
-    ) {}
+    ) {
+        $isValid = preg_match('/^[A-Z]{3}$/D', $currency) === 1
+            && $nominal > 0
+            && preg_match('/^\d{1,9}(\.\d{1,10})?$/D', $value) === 1
+            && trim($value, '0.') !== '';
+
+        if (! $isValid) {
+            throw new InvalidArgumentException('A rate needs a currency code, a nominal and a value above zero.');
+        }
+    }
 
     /** Lei for one unit of the currency, with 8 decimals. */
     public function perUnit(): string

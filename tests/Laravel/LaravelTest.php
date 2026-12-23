@@ -12,12 +12,12 @@ use BazMaster\MoldovaKit\Laravel\Rules\ValidIdnp;
 use BazMaster\MoldovaKit\Laravel\Rules\ValidPhone;
 use BazMaster\MoldovaKit\Laravel\Rules\ValueRule;
 use BazMaster\MoldovaKit\Rates\BnmClient;
+use BazMaster\MoldovaKit\Rates\BnmUnavailable;
 use BazMaster\MoldovaKit\Tests\Rates\FakeBnm;
 use DateTimeImmutable;
 use GuzzleHttp\Psr7\HttpFactory;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Validator;
 use Orchestra\Testbench\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -123,26 +123,49 @@ final class LaravelTest extends TestCase
         Bnm::rate('EUR');
     }
 
-    public function test_the_cache_settings_are_used(): void
+    /** @param array<string, mixed> $settings */
+    #[DataProvider('cacheStores')]
+    public function test_the_configured_cache_store_is_used(array $settings, string $used, string $unused): void
     {
-        config([
-            'cache.stores.rates' => ['driver' => 'array'],
-            'moldova-kit.bnm.cache_store' => 'rates',
-            'moldova-kit.bnm.refresh_after' => 0,
-        ]);
-        $service = new FakeBnm([Date::yesterday('Europe/Chisinau')->format('d.m.Y') => FakeBnm::euro(
-            Date::yesterday('Europe/Chisinau')->format('d.m.Y'), '20.1800',
-        )]);
+        config(['cache.default' => 'main', 'cache.stores.main' => ['driver' => 'array'], ...$settings]);
+        config(['cache.stores.rates' => ['driver' => 'array']]);
+        $this->travelTo('2026-12-22 12:00:00');
+        $service = new FakeBnm(['22.12.2026' => FakeBnm::euro('22.12.2026', '20.2200')]);
         App::instance(BnmClient::class, new BnmClient($service, new HttpFactory));
 
-        Bnm::rate('EUR');
-        $asked = count($service->asked);
+        // Without a date: the rate of "today" by the clock of Laravel.
         Bnm::rate('EUR');
 
-        self::assertGreaterThan($asked, count($service->asked), 'With refresh_after = 0 BNM is asked again.');
-        $key = 'moldova_kit.bnm.v1.'.Date::today('Europe/Chisinau')->format('Ymd');
-        self::assertTrue(Cache::store('rates')->has($key));
-        self::assertFalse(Cache::store()->has($key));
+        self::assertTrue(Cache::store($used)->has('moldova_kit.bnm.v1.20261222'));
+        self::assertFalse(Cache::store($unused)->has('moldova_kit.bnm.v1.20261222'));
+    }
+
+    /** @return iterable<string, array{array<string, mixed>, string, string}> */
+    public static function cacheStores(): iterable
+    {
+        yield 'named store' => [['moldova-kit.bnm.cache_store' => 'rates'], 'rates', 'main'];
+        yield 'empty line in .env' => [['moldova-kit.bnm.cache_store' => ''], 'main', 'rates'];
+    }
+
+    public function test_the_pause_after_a_failure_is_configurable(): void
+    {
+        config(['moldova-kit.bnm.retry_after' => 5]);
+        $this->travelTo('2026-12-22 12:00:00');
+        $service = new FakeBnm;
+        $service->isDown = true;
+        App::instance(BnmClient::class, new BnmClient($service, new HttpFactory));
+
+        foreach ([0, 4, 2] as $seconds) {
+            $this->travel($seconds)->seconds();
+
+            try {
+                Bnm::rate('EUR');
+                self::fail('An exception was expected.');
+            } catch (BnmUnavailable) {
+            }
+        }
+
+        self::assertCount(2, $service->asked, 'Asked at 0 and 6 seconds, not at 4.');
     }
 
     private static function error(ValueRule $rule, mixed $value): string

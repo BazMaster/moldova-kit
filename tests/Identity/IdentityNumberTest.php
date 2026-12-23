@@ -55,7 +55,7 @@ final class IdentityNumberTest extends TestCase
         } catch (InvalidValue $exception) {
             self::assertSame(Reason::WrongPrefix, $exception->reason);
             self::assertStringContainsString('IDNP', $exception->getMessage());
-            self::assertStringNotContainsString('1900123456789', $exception->getMessage());
+            self::assertStringNotContainsString('1900123456789', (string) $exception, 'The stack trace is clean too.');
         }
     }
 }
