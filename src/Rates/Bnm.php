@@ -18,8 +18,8 @@ use Psr\SimpleCache\CacheInterface;
  */
 final readonly class Bnm
 {
-    /** How far back to look for rates. Longer than any holiday break. */
-    private const int LOOK_BACK_DAYS = 10;
+    /** Rates that are older than this are never returned. Longer than any holiday break. */
+    private const int MAX_AGE_DAYS = 10;
 
     private ?RateCache $cache;
 
@@ -101,15 +101,13 @@ final readonly class Bnm
             return $sheet !== null && $sheet->date == $day ? $sheet : throw new RatesNotPublished($day);
         }
 
-        for ($back = 0; $back <= self::LOOK_BACK_DAYS; $back++) {
+        for ($back = 0; $back <= self::MAX_AGE_DAYS; $back++) {
             $sheet = $this->client->fetch($day->modify("-{$back} days"));
 
-            if ($sheet !== null && $sheet->date > $day) {
-                throw new BnmUnavailable('BNM answered with rates of a later day.');
-            }
-
             if ($sheet !== null) {
-                return $sheet;
+                return $this->isRecent($sheet, $day)
+                    ? $sheet
+                    : throw new BnmUnavailable('BNM answered with rates of a wrong day.');
             }
         }
 
@@ -122,15 +120,20 @@ final readonly class Bnm
             return null;
         }
 
-        for ($back = 0; $back <= self::LOOK_BACK_DAYS; $back++) {
+        for ($back = 0; $back <= self::MAX_AGE_DAYS; $back++) {
             $cached = $this->cache?->get($day->modify("-{$back} days"));
 
-            if ($cached !== null) {
+            if ($cached !== null && $this->isRecent($cached['sheet'], $day)) {
                 return $cached['sheet']->asStale();
             }
         }
 
         return null;
+    }
+
+    private function isRecent(RateSheet $sheet, DateTimeImmutable $day): bool
+    {
+        return $sheet->date <= $day && $sheet->date >= $day->modify('-'.self::MAX_AGE_DAYS.' days');
     }
 
     /** Rates set for the day itself do not change, and a day that is over gets no new ones. */

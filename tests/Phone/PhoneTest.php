@@ -31,6 +31,9 @@ final class PhoneTest extends TestCase
         yield ['060 000 000'];
         yield ['60000000'];
         yield ["+373\u{00A0}60.000.000"];
+        yield ["+373\u{202F}60\u{2011}000\u{2013}000"];
+        yield ['060/000000'];
+        yield ["060\t000000\r\n"];
     }
 
     #[DataProvider('numbersByType')]
@@ -56,6 +59,46 @@ final class PhoneTest extends TestCase
         yield 'transport' => ['081400000', PhoneType::Transport];
         yield 'data access' => ['082100000', PhoneType::DataAccess];
         yield 'premium' => ['090000000', PhoneType::Premium];
+    }
+
+    /** The table is written out again from the official plan, so a slip in NumberingPlan is noticed. */
+    public function test_only_the_codes_of_the_official_plan_are_accepted(): void
+    {
+        $plan = [
+            'mobile' => '60-69 75-79',
+            'landline' => '22 32 210 215-216 219 230-231 235-237 241-244 246-252 254 256 258-259 262-265 268-269 '
+                .'271-273 291 293-294 297-299 330-331 335-337 341-344 346-352 356 358-359 362-365 368-369 371-373 '
+                .'391 393-394 397-399 533 552 555 557',
+            'location_independent' => '30 38',
+            'machine' => '41-44',
+            'freephone' => '800',
+            'universal_access' => '803',
+            'shared_cost' => '808',
+            'transport' => '814',
+            'data_access' => '821',
+            'premium' => '900 905-906',
+        ];
+        $expected = [];
+
+        foreach ($plan as $type => $ranges) {
+            foreach (explode(' ', $ranges) as $range) {
+                [$first, $last] = [...explode('-', $range), $range];
+
+                foreach (range((int) $first, (int) $last) as $code) {
+                    // A code of two digits covers ten codes of three digits.
+                    foreach ($code < 100 ? range($code * 10, $code * 10 + 9) : [$code] as $threeDigits) {
+                        $expected[$threeDigits] = $type;
+                    }
+                }
+            }
+        }
+
+        for ($code = 200; $code < 1000; $code++) {
+            $length = ($expected[$code] ?? '') === 'machine' ? 9 : 8;
+            $phone = Phone::tryParse('+373'.str_pad((string) $code, $length, '0'));
+
+            self::assertSame($expected[$code] ?? null, $phone?->type()->value, "Code {$code}");
+        }
     }
 
     public function test_it_tells_mobile_and_landline_numbers_apart(): void

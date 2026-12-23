@@ -10,7 +10,7 @@ use BazMaster\MoldovaKit\Value;
 /**
  * IBAN of an account in Moldova: MD, 2 check digits, 2 characters of the bank, 18 characters of the account.
  *
- * Spaces and lower case letters are accepted and normalized. A valid IBAN does not prove that the account exists.
+ * Spaces, line breaks and lower case letters are accepted and normalized. A valid IBAN does not prove that the account exists.
  */
 final readonly class Iban extends Value
 {
@@ -42,7 +42,7 @@ final readonly class Iban extends Value
 
     protected static function normalize(string $input): string
     {
-        return strtoupper(str_replace([' ', "\u{00A0}"], '', $input));
+        return strtoupper(str_replace([' ', "\u{00A0}", "\u{202F}", "\t", "\r", "\n"], '', $input));
     }
 
     protected static function findProblem(string $value): ?Reason

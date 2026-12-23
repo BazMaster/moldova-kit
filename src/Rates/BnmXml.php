@@ -39,6 +39,11 @@ final class BnmXml
 
         foreach ($root->Valute as $entry) {
             $rate = self::rate($entry, $date);
+
+            if (isset($rates[$rate->currency])) {
+                throw new BnmUnavailable("The answer of BNM has two rates for {$rate->currency}.");
+            }
+
             $rates[$rate->currency] = $rate;
         }
 

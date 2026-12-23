@@ -19,7 +19,9 @@ final readonly class Phone extends Value
 {
     private const string COUNTRY_CODE = '373';
 
-    private const array SEPARATORS = [' ', "\u{00A0}", "\t", '-', '.', '(', ')', '/'];
+    private const array SEPARATORS = [
+        ' ', "\u{00A0}", "\u{202F}", "\t", "\r", "\n", '-', "\u{2011}", "\u{2013}", '.', '(', ')', '/',
+    ];
 
     public function type(): PhoneType
     {

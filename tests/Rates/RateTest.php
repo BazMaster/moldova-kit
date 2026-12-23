@@ -29,6 +29,7 @@ final class RateTest extends TestCase
         self::assertSame('-20.11', $euro->toMdl('-1'));
         self::assertSame('20.105', $euro->toMdl('1', 3));
         self::assertSame('4.97', $euro->fromMdl('100'));
+        self::assertSame('0.67', (new Rate('USD', 1, '3.0000', new DateTimeImmutable('2026-12-22')))->fromMdl('2'));
     }
 
     public function test_large_amounts_stay_exact(): void
@@ -53,6 +54,9 @@ final class RateTest extends TestCase
         yield ['1,50'];
         yield ['1 000'];
         yield ['1e3'];
+        yield ['+1'];
+        yield ['.5'];
+        yield ['5.'];
         yield ["1\n"];
     }
 }
