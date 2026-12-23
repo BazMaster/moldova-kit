@@ -18,15 +18,19 @@ Moldova Kit is a PHP package with the checks and data most applications in Moldo
 
 ## Commands
 
-PHP and Composer run in Docker, not on the host. Fill in each command once it works, and keep this table correct.
+PHP and Composer run in Docker, not on the host. Keep this table correct.
 
 | Task | Command |
 |---|---|
-| Start the project | _not set up yet_ |
-| Run all tests | _not set up yet_ |
-| Run one test | _not set up yet_ |
-| Static analysis and types | _not set up yet_ |
-| Code style | _not set up yet_ |
+| Start the project (install) | `docker compose run --rm php composer update` |
+| Run all checks | `docker compose run --rm php composer check` |
+| Run all tests | `docker compose run --rm php composer test` |
+| Run one test | `docker compose run --rm php vendor/bin/phpunit --filter PhoneTest` |
+| Static analysis and types | `docker compose run --rm php composer stan` |
+| Code style: check, fix | `docker compose run --rm php composer style`, `... composer fix` |
+| Demo with a live BNM request | `docker compose run --rm php php examples/demo.php` |
+
+Another PHP version: set `PHP_VERSION=8.5` and run `docker compose build` first.
 
 Host ports: use only 8120-8129.
 
@@ -72,6 +76,7 @@ Host ports: use only 8120-8129.
 - Keep commits small, with messages that explain why.
 - Never rewrite history that has been pushed.
 - Commit with the author already configured in this repository. Do not change it.
+- Commit and merge locally, then push. Commits made by GitHub itself (API, merge button) can publish a personal email.
 
 ## This repository is public
 

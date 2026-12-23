@@ -31,15 +31,16 @@ If you find the algorithm in an official text, please open an issue.
 ## IBAN
 
 - **Rule used:** `MD`, 2 check digits, 2 characters of the bank, 18 characters of the account; 24 in total;
-  Latin letters and digits; check digits by ISO 7064 MOD 97-10, as in every IBAN.
-- **Read on 2026-12-23,** documents of the Ministry of Finance about Treasury accounts:
-  - [Order 215 of 28 December 2015](https://mf.gov.md/sites/default/files/ordin_mf_nr._215_din_28.12.2015.pdf), annex I-9:
-    "cod alfanumeric constituit din 24 semne";
-  - [Order 149 of 29 December 2025](https://www.mf.gov.md/sites/default/files/Ordin%20MF%20nr.%20149%20din%2029.12.2025%20(1).pdf),
-    annex, point 2.1: the form `MDXX TR G AAA EEEEEE LLLL 0000`, where `TR` stands for the Treasury.
-- **Not read:** the main source, the [regulation of BNM on credit transfers, direct debits and IBAN](https://www.bnm.md/files/Reg_TrCrDDSEPA+IBAN_eng.pdf)
-  (Decision 108 of 8 June 2023). bnm.md did not answer on 2026-12-23. The split into 2 and 18 characters, the check digit
-  method and the example `MD69AA123456789012345678` were seen in search results for it. The example passes MOD 97-10.
+  Latin letters and digits; check digits by ISO 7064 MOD 97-10.
+- **Source:** National Bank of Moldova, regulation on credit transfers, direct debits and IBAN (Decision 108 of
+  8 June 2023), point 55 and the annex on check digits.
+  [PDF in English](https://www.bnm.md/files/Reg_TrCrDDSEPA+IBAN_eng.pdf). Read on 2026-12-23.
+- **Text:** "the following two characters (numeric) - represent the control code (calculated according to international
+  standard MOD 97-10, ISO-7064)"; "the following twenty characters (alphanumeric)"; a shorter account is filled
+  "by leading zeros". The annex calculates `MD69AA123456789012345678` step by step; the tests use this example.
+- Orders of the Ministry of Finance show that Treasury accounts have letters in the account part, for example
+  [Order 149 of 29 December 2025](https://www.mf.gov.md/sites/default/files/Ordin%20MF%20nr.%20149%20din%2029.12.2025%20(1).pdf),
+  annex, point 2.1. Read on 2026-12-23.
 - The package does not check that the bank code exists.
 
 ## Phone numbers
@@ -57,5 +58,11 @@ If you find the algorithm in an official text, please open an issue.
 ## Exchange rates
 
 - **Service:** `https://www.bnm.md/en/official_exchange_rates?get_xml=1&date=22.12.2026`, the public XML of the
-  National Bank of Moldova.
-- See the README for what was checked against the live service.
+  National Bank of Moldova. We found no description of it, so the behaviour below was observed on 2026-12-23
+  (a Wednesday) with requests for 14 days:
+  - an answer has 40 currencies with nominals 1, 10 and 100, and values with 4 decimals;
+  - the date in the answer is always the date of the request;
+  - Saturday and Sunday (19 and 20 December) have the rates of Friday;
+  - 24 to 27 December, which include a holiday and a weekend, already had rates;
+  - Monday 28 December had none yet, and the answer was status 404 with an empty body.
+- One of these answers is saved in `tests/Rates/fixtures`.

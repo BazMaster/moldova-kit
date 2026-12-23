@@ -74,19 +74,20 @@ $rate->value;          // lei for $rate->nominal units, a string
 $rate->nominal;        // 1 for EUR, but 10 or 100 for some currencies
 $rate->perUnit();      // lei for one unit
 $rate->toMdl('19.99'); // from the currency to lei; fromMdl() is the other way
-$rate->date;           // the day BNM set the rate for
-$rate->isStale;        // true: BNM is down, this is the last known rate
+$rate->date;           // the day of the rate
+$rate->isStale;        // true: BNM gave no answer, this is the last known rate, see date
 ```
 
 | Situation | Result |
 |---|---|
-| Weekend or holiday | The latest earlier rate. It is still in force; `date` shows its day |
-| BNM is down, a rate up to 10 days old is in the cache | That rate with `isStale = true`. **Tell your users** |
-| BNM is down, nothing in the cache | `BnmUnavailable` |
-| A future day without published rates | `RatesNotPublished` |
+| Weekend or holiday | The rate in force on that day, as BNM gives it |
+| No answer from BNM, a rate up to 10 days old is in the cache | That rate with `isStale = true`. **Tell your users** |
+| No answer from BNM, nothing in the cache | `BnmUnavailable` |
+| BNM has not published rates for the day, for example a future one | `RatesNotPublished` |
 | No such currency | `UnknownCurrency` |
 
 Without a cache every call asks BNM, and there is no last known rate for an outage.
+With a date, only the calendar day matters, as it is written in its own time zone. Without a date you get today in Moldova.
 Amounts are strings, never floats. Conversion rounds once, half up; the second argument is the number of decimals.
 
 ## Laravel
@@ -111,7 +112,7 @@ Messages are in English, Romanian and Russian and follow the locale of the appli
 The rules check the value but do not change it: store `(string) Phone::parse($value)`.
 
 ```bash
-php artisan vendor:publish --tag=moldova-kit-config   # timeout, cache store, refresh time
+php artisan vendor:publish --tag=moldova-kit-config   # timeout, cache store, pause after a failure
 php artisan vendor:publish --tag=moldova-kit-lang     # messages
 ```
 
@@ -138,7 +139,10 @@ $fake->landline();
   calculate it, and we did not find another official text. A typo inside the number is not noticed.
 - A person or company can have a tax code that is not an IDNP or IDNO, for example foreigners without an IDNP.
   Do not make the field required for everyone.
+- If you know of an issued IDNP that does not start with 2, please open an issue without the number itself.
+  The current decision allows only 2.
 - The IBAN check does not look at whether the bank code exists.
+- A saved rate is not asked again for 30 days, so a later correction by BNM would not be seen.
 - Phone codes show the type of number, not the operator. Short numbers such as 112 are not accepted.
 - The numbering plan is the one in force since 1 January 2026. Older codes that it dropped are rejected.
 - The public service of BNM has no promise of availability. Use a cache.
