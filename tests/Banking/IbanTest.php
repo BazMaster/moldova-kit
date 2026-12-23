@@ -26,7 +26,7 @@ final class IbanTest extends TestCase
     public function test_it_accepts_groups_and_lower_case(): void
     {
         self::assertSame(self::EXAMPLE, (string) Iban::parse('md69 aa12 3456 7890 1234 5678'));
-        self::assertSame(self::EXAMPLE, (string) Iban::parse("MD69\u{00A0}AA12 3456 7890 1234 5678"));
+        self::assertSame(self::EXAMPLE, (string) Iban::parse("MD69\u{00A0}AA12 3456 7890\t1234 5678\r\n"));
     }
 
     public function test_the_account_part_may_have_letters(): void

@@ -1,0 +1,157 @@
+# Moldova Kit
+
+**English** | [Română](README.ro.md) | [Русский](README.ru.md)
+
+[![CI](https://github.com/BazMaster/moldova-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/BazMaster/moldova-kit/actions/workflows/ci.yml)
+
+Everything a PHP app needs to work in Moldova: IDs, bank accounts, phones and official exchange rates, in one small package.
+
+```bash
+composer config repositories.moldova-kit vcs https://github.com/BazMaster/moldova-kit
+composer require bazmaster/moldova-kit guzzlehttp/guzzle
+```
+
+```php
+Idnp::isValid('2900123456789');               // true
+Iban::parse('md69aa123456789012345678');      // MD69AA123456789012345678
+Phone::parse('060 123-456')->type();          // PhoneType::Mobile, stored as +37360123456
+$bnm->rate('EUR')->toMdl('100');              // lei as a string, by the official rate of today
+```
+
+> **A valid format does not prove that a person, a company, an account or a phone number exists.**
+> The package only finds values that cannot be right. All numbers on this page are invented.
+
+Needs PHP 8.3 or newer. Laravel 12 and 13 are supported but not required.
+The package is not on Packagist yet, that is why the first command is there.
+
+## IDNP, IDNO, IBAN and phone numbers
+
+`Idnp`, `Idno`, `Iban` and `Phone` have the same four methods:
+
+```php
+use BazMaster\MoldovaKit\Banking\Iban;
+use BazMaster\MoldovaKit\InvalidValue;
+
+Iban::isValid($input);   // bool
+Iban::check($input);     // null, or a Reason such as Reason::WrongCheckDigits
+Iban::tryParse($input);  // Iban or null
+
+try {
+    $iban = Iban::parse($input);
+} catch (InvalidValue $exception) {
+    $exception->reason;        // Reason::WrongCheckDigits
+    $exception->getMessage();  // "Invalid IBAN: its check digits do not match."
+}
+```
+
+The message never contains the rejected value, so personal data does not get into your logs.
+Use `(string) $iban` or `$iban->value` to store the normalized value.
+
+| Class | What is checked | Extra methods |
+|---|---|---|
+| `Identity\Idnp` | 13 digits, starts with 2 | |
+| `Identity\Idno` | 13 digits, starts with 1 | |
+| `Banking\Iban` | `MD`, 24 characters, check digits. Spaces and lower case are accepted | `format()`, `bankCode()`, `accountNumber()` |
+| `Phone\Phone` | Code and length by the National Numbering Plan of 2026 | `type()`, `isMobile()`, `isLandline()`, `formatInternational()`, `formatNational()` |
+
+`Phone` understands `+373 60 123 456`, `0037360123456`, `37360123456`, `060123456` and `60123456`,
+and always stores `+37360123456`.
+
+## Exchange rates of the National Bank of Moldova
+
+```php
+use BazMaster\MoldovaKit\Rates\Bnm;
+use BazMaster\MoldovaKit\Rates\BnmClient;
+use GuzzleHttp\Client;
+use GuzzleHttp\Psr7\HttpFactory;
+
+$client = new BnmClient(new Client(['timeout' => 5]), new HttpFactory);
+$bnm = new Bnm($client, $cache); // $cache is any PSR-16 cache; it is optional, but see below
+
+$rate = $bnm->rate('EUR', new DateTimeImmutable('2026-12-20'));
+
+$rate->value;          // lei for $rate->nominal units, a string
+$rate->nominal;        // 1 for EUR, but 10 or 100 for some currencies
+$rate->perUnit();      // lei for one unit
+$rate->toMdl('19.99'); // from the currency to lei; fromMdl() is the other way
+$rate->date;           // the day BNM set the rate for
+$rate->isStale;        // true: BNM is down, this is the last known rate
+```
+
+| Situation | Result |
+|---|---|
+| Weekend or holiday | The latest earlier rate. It is still in force; `date` shows its day |
+| BNM is down, a rate up to 10 days old is in the cache | That rate with `isStale = true`. **Tell your users** |
+| BNM is down, nothing in the cache | `BnmUnavailable` |
+| A future day without published rates | `RatesNotPublished` |
+| No such currency | `UnknownCurrency` |
+
+Without a cache every call asks BNM, and there is no last known rate for an outage.
+Amounts are strings, never floats. Conversion rounds once, half up; the second argument is the number of decimals.
+
+## Laravel
+
+The service provider is found automatically, and rates use your default cache.
+
+```php
+use BazMaster\MoldovaKit\Laravel\Facades\Bnm;
+use BazMaster\MoldovaKit\Laravel\Rules\{ValidIban, ValidIdno, ValidIdnp, ValidPhone};
+
+$request->validate([
+    'idnp'   => ['required', new ValidIdnp],
+    'idno'   => ['nullable', new ValidIdno],
+    'iban'   => ['required', new ValidIban],
+    'mobile' => ['required', new ValidPhone(mobileOnly: true)],
+]);
+
+Bnm::rate('EUR', now()->subDay())->toMdl('19.99');
+```
+
+Messages are in English, Romanian and Russian and follow the locale of the application.
+The rules check the value but do not change it: store `(string) Phone::parse($value)`.
+
+```bash
+php artisan vendor:publish --tag=moldova-kit-config   # timeout, cache store, refresh time
+php artisan vendor:publish --tag=moldova-kit-lang     # messages
+```
+
+## Values for tests
+
+```php
+use BazMaster\MoldovaKit\Testing\FakeData;
+
+$fake = new FakeData(seed: 42); // the same seed gives the same values
+$fake->idnp();
+$fake->idno();
+$fake->iban();
+$fake->mobile();
+$fake->landline();
+```
+
+> **A generated number can belong to a real person by chance.** This is most likely for phones, because Moldova
+> reserves no numbers for examples: never call them or send them messages. IDNP and IDNO use the year `900` and
+> IBAN uses the bank `XX`, which should not exist, but this is not a guarantee.
+
+## Limitations
+
+- **The check digit of IDNP and IDNO is not verified.** The government decisions mention it but do not explain how to
+  calculate it, and we did not find another official text. A typo inside the number is not noticed.
+- A person or company can have a tax code that is not an IDNP or IDNO, for example foreigners without an IDNP.
+  Do not make the field required for everyone.
+- The IBAN check does not look at whether the bank code exists.
+- Phone codes show the type of number, not the operator. Short numbers such as 112 are not accepted.
+- The numbering plan is the one in force since 1 January 2026. Older codes that it dropped are rejected.
+- The public service of BNM has no promise of availability. Use a cache.
+
+Where every rule comes from: [docs/sources.md](docs/sources.md).
+
+## Similar packages
+
+- [ihangan/laravel-moldova-exchange-rates](https://github.com/ihangan/laravel-moldova-exchange-rates): BNM rates in the
+  database of a Laravel application, with a schedule. Take it if you need a history of rates in a table.
+- [ihangan/laravel-moldova-cuatm](https://github.com/ihangan/laravel-moldova-cuatm): towns and villages of Moldova.
+- [osoian/bnm-rates](https://github.com/OsoianMarcel/bnm-rates): BNM rates for older PHP versions.
+
+## Development
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). You need only Docker. License: [MIT](LICENSE).

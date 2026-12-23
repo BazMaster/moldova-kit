@@ -16,6 +16,8 @@ use BazMaster\MoldovaKit\Tests\Rates\FakeBnm;
 use DateTimeImmutable;
 use GuzzleHttp\Psr7\HttpFactory;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Validator;
 use Orchestra\Testbench\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -119,6 +121,28 @@ final class LaravelTest extends TestCase
 
         $this->expectExceptionMessage('BNM could not be reached.');
         Bnm::rate('EUR');
+    }
+
+    public function test_the_cache_settings_are_used(): void
+    {
+        config([
+            'cache.stores.rates' => ['driver' => 'array'],
+            'moldova-kit.bnm.cache_store' => 'rates',
+            'moldova-kit.bnm.refresh_after' => 0,
+        ]);
+        $service = new FakeBnm([Date::yesterday('Europe/Chisinau')->format('d.m.Y') => FakeBnm::euro(
+            Date::yesterday('Europe/Chisinau')->format('d.m.Y'), '20.1800',
+        )]);
+        App::instance(BnmClient::class, new BnmClient($service, new HttpFactory));
+
+        Bnm::rate('EUR');
+        $asked = count($service->asked);
+        Bnm::rate('EUR');
+
+        self::assertGreaterThan($asked, count($service->asked), 'With refresh_after = 0 BNM is asked again.');
+        $key = 'moldova_kit.bnm.v1.'.Date::today('Europe/Chisinau')->format('Ymd');
+        self::assertTrue(Cache::store('rates')->has($key));
+        self::assertFalse(Cache::store()->has($key));
     }
 
     private static function error(ValueRule $rule, mixed $value): string

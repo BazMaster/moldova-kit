@@ -14,6 +14,8 @@ use DateTimeZone;
 use GuzzleHttp\Psr7\HttpFactory;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
+use Illuminate\Support\Carbon;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /** 18.12.2026 is a Friday, 20.12.2026 a Sunday. */
@@ -122,6 +124,49 @@ final class BnmTest extends TestCase
         $this->bnm->rate('EUR');
     }
 
+    public function test_ten_days_is_the_limit_for_an_earlier_rate(): void
+    {
+        unset($this->service->answers['22.12.2026']);
+        $this->clock->set('2026-12-30 10:00');
+
+        self::assertSame('20.1800', $this->bnm->rate('EUR', new DateTimeImmutable('2026-12-28'))->value);
+
+        $this->expectException(RatesNotPublished::class);
+        $this->bnm->rate('EUR', new DateTimeImmutable('2026-12-29'));
+    }
+
+    public function test_the_limit_counts_from_the_day_of_the_rate_and_not_of_the_question(): void
+    {
+        unset($this->service->answers['22.12.2026']);
+        $this->clock->set('2026-12-27 10:00');
+        $this->bnm->rate('EUR');
+        $this->service->isDown = true;
+
+        // The answer was saved on 27 December, but the rate is of 18 December.
+        $this->clock->set('2026-12-29 10:00');
+        $this->expectException(BnmUnavailable::class);
+        $this->bnm->rate('EUR');
+    }
+
+    #[TestWith(['23.12.2026'])]
+    #[TestWith(['01.01.2020'])]
+    public function test_an_answer_for_a_wrong_day_is_rejected(string $date): void
+    {
+        $this->service->answers['22.12.2026'] = FakeBnm::euro($date, '20.2300');
+
+        $this->expectException(BnmUnavailable::class);
+        $this->bnm->rate('EUR');
+    }
+
+    public function test_an_outage_does_not_give_an_old_rate_for_the_future(): void
+    {
+        $this->bnm->rate('EUR');
+        $this->service->isDown = true;
+
+        $this->expectException(BnmUnavailable::class);
+        $this->bnm->rate('EUR', new DateTimeImmutable('2026-12-23'));
+    }
+
     public function test_without_a_known_rate_it_says_that_bnm_is_unavailable(): void
     {
         $this->service->isDown = true;
@@ -143,6 +188,30 @@ final class BnmTest extends TestCase
         }
 
         self::assertCount(1, $this->service->asked);
+
+        // The array cache reads the clock of Laravel.
+        Carbon::setTestNow(Carbon::now()->addSeconds(61));
+
+        try {
+            $this->service->isDown = false;
+            self::assertSame('20.2200', $this->bnm->rate('EUR')->value);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_the_cache_keeps_a_rate_long_enough_for_an_outage(): void
+    {
+        $this->bnm->rate('EUR');
+        $this->clock->set('2027-01-01 10:00');
+        $this->service->isDown = true;
+        Carbon::setTestNow(Carbon::now()->addDays(10));
+
+        try {
+            self::assertTrue($this->bnm->rate('EUR')->isStale);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_the_future_has_no_rate_unless_bnm_has_published_it(): void
