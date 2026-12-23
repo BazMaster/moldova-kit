@@ -67,7 +67,13 @@ final readonly class Bnm
         try {
             $sheet = $this->fetch($day);
         } catch (BnmUnavailable|RatesNotPublished $exception) {
-            return $this->lastKnown($day) ?? throw $exception;
+            $lastKnown = $this->lastKnown($day);
+
+            if ($lastKnown !== null && $exception instanceof RatesNotPublished) {
+                $this->cache?->rememberFailure($day, $this->retryAfter);
+            }
+
+            return $lastKnown ?? throw $exception;
         }
 
         $this->cache?->put($sheet);
