@@ -6,6 +6,8 @@
 
 Everything a PHP app needs to work in Moldova: IDs, bank accounts, phones and official exchange rates, in one small package.
 
+Run this in your project. In an empty folder run `composer init -n` first.
+
 ```bash
 composer config repositories.moldova-kit vcs https://github.com/BazMaster/moldova-kit
 composer require bazmaster/moldova-kit guzzlehttp/guzzle
@@ -18,8 +20,22 @@ Phone::parse('060 123-456')->type();          // PhoneType::Mobile, stored as +3
 $bnm->rate('EUR')->toMdl('100');              // lei as a string, by the official rate of today
 ```
 
+Output of [examples/demo.php](examples/demo.php), run on 23 December 2026:
+
+```text
+IDNP 2900123456789       valid format
+IDNO 2900123456789       it starts with the wrong digit
+IBAN                     MD69 AA12 3456 7890 1234 5678, bank AA
+IBAN with a typo         Invalid IBAN: its check digits do not match.
+Phone 060 123-456        +37360123456, mobile
+EUR on 23.12.2026        20.0789 MDL, 100 EUR = 2007.89 MDL
+```
+
 > **A valid format does not prove that a person, a company, an account or a phone number exists.**
 > The package only finds values that cannot be right. All numbers on this page are invented.
+
+The classes are in `BazMaster\MoldovaKit`: `Identity\Idnp`, `Identity\Idno`, `Banking\Iban`, `Phone\Phone`, `Phone\PhoneType`,
+`Rates\Bnm`, `Reason`. The demo shows every `use` line.
 
 Needs PHP 8.3 or newer. Laravel 12 and 13 are supported but not required.
 The package is not on Packagist yet, that is why the first command is there.
@@ -44,6 +60,7 @@ try {
 }
 ```
 
+The input must be a string.
 The message never contains the rejected value, so personal data does not get into your logs.
 Use `(string) $iban` or `$iban->value` to store the normalized value.
 
@@ -59,14 +76,19 @@ and always stores `+37360123456`.
 
 ## Exchange rates of the National Bank of Moldova
 
+This example uses `composer require symfony/cache` as the cache. Any other PSR-16 cache works too.
+
 ```php
 use BazMaster\MoldovaKit\Rates\Bnm;
 use BazMaster\MoldovaKit\Rates\BnmClient;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\HttpFactory;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Psr16Cache;
 
+$cache = new Psr16Cache(new FilesystemAdapter);
 $client = new BnmClient(new Client(['timeout' => 5]), new HttpFactory);
-$bnm = new Bnm($client, $cache); // $cache is any PSR-16 cache; it is optional, but see below
+$bnm = new Bnm($client, $cache); // a PSR-16 cache; it can be left out, but see below
 
 $rate = $bnm->rate('EUR', new DateTimeImmutable('2026-12-20'));
 
@@ -74,21 +96,26 @@ $rate->value;          // lei for $rate->nominal units, a string
 $rate->nominal;        // 1 for EUR, but 10 or 100 for some currencies
 $rate->perUnit();      // lei for one unit
 $rate->toMdl('19.99'); // from the currency to lei; fromMdl() is the other way
-$rate->date;           // the day of the rate
+$rate->date;           // the day of the rate, DateTimeImmutable
 $rate->isStale;        // true: BNM gave no answer, this is the last known rate, see date
 ```
 
 | Situation | Result |
 |---|---|
 | Weekend or holiday | The rate in force on that day, as BNM gives it |
-| No answer from BNM, a rate up to 10 days old is in the cache | That rate with `isStale = true`. **Tell your users** |
-| No answer from BNM, nothing in the cache | `BnmUnavailable` |
-| BNM has not published rates for the day, for example a future one | `RatesNotPublished` |
+| No answer from BNM for today or a past day, a rate up to 10 days old is in the cache | That rate with `isStale = true`. **Tell your users** |
+| No answer from BNM, nothing suitable in the cache | `BnmUnavailable` |
+| BNM has no rates for the day, for example a future one, and the cache has nothing suitable | `RatesNotPublished` |
 | No such currency | `UnknownCurrency` |
+
+These exceptions are in `BazMaster\MoldovaKit\Rates`. Catch them: any call can meet an outage.
+
+During an outage the first call for a day waits for the timeout of your HTTP client. With a cache, the next calls for the
+same day do not ask BNM for 60 seconds.
 
 Without a cache every call asks BNM, and there is no last known rate for an outage.
 With a date, only the calendar day matters, as it is written in its own time zone. Without a date you get today in Moldova.
-Amounts are strings, never floats. Conversion rounds once, half up; the second argument is the number of decimals.
+Amounts are strings with a decimal point, such as `1250.50`, never floats. `1250,50` is rejected. Conversion rounds once, half up; the second argument is the number of decimals.
 
 ## Laravel
 
@@ -108,7 +135,8 @@ $request->validate([
 Bnm::rate('EUR', now()->subDay())->toMdl('19.99');
 ```
 
-Messages are in English, Romanian and Russian and follow the locale of the application.
+The messages of these rules are in English, Romanian and Russian and follow the locale of the application.
+Laravel translates its own rules, such as `required`, separately.
 The rules check the value but do not change it: store `(string) Phone::parse($value)`.
 
 ```bash
@@ -128,6 +156,9 @@ $fake->iban();
 $fake->mobile();
 $fake->landline();
 ```
+
+To test exchange rates without BNM, give `BnmClient` a fake PSR-18 client, for example Guzzle with a `MockHandler`.
+In Laravel bind your own `BnmClient` in the container.
 
 > **A generated number can belong to a real person by chance.** This is most likely for phones, because Moldova
 > reserves no numbers for examples: never call them or send them messages. IDNP and IDNO use the year `900` and
