@@ -1,0 +1,10 @@
+name: Idea
+description: Something that would help applications in Moldova
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need it for?
+    validations:
+      required: true

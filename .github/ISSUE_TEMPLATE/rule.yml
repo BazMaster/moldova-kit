@@ -1,0 +1,18 @@
+name: Wrong or outdated rule
+description: An official rule differs from what the package does
+labels: [rule]
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Link to the official document
+      description: A law, a government decision, BNM, ARCOM and so on. A blog or another package is not enough.
+    validations:
+      required: true
+  - type: textarea
+    id: difference
+    attributes:
+      label: What does the document say, and what does the package do?
+      description: Do not post real personal, bank or phone numbers.
+    validations:
+      required: true

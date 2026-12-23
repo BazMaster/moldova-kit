@@ -11,7 +11,7 @@ exchange rates, useful right after installation.
 |---|---|
 | `src/Value.php`, `Reason`, `InvalidValue` | Base of all checked values, reasons of rejection |
 | `src/Identity`, `src/Banking`, `src/Phone` | `Idnp`, `Idno`, `Iban`, `Phone` with the numbering plan |
-| `src/Rates` | `BnmClient` (HTTP), `BnmXml` (reading), `RateCache`, `Bnm` (rules of freshness), `Rate`, `RateSheet` |
+| `src/Rates` | `BnmClient` (HTTP), `BnmXml` (reading), `RateCache`, `Bnm` (cache and outages), `Rate`, `RateSheet` |
 | `src/Testing` | `FakeData` |
 | `src/Laravel`, `config`, `lang` | Service provider, facade, validation rules, messages in en, ro, ru |
 
