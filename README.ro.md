@@ -74,19 +74,20 @@ $rate->value;          // lei pentru $rate->nominal unități, ca text
 $rate->nominal;        // 1 pentru EUR, dar 10 sau 100 pentru unele valute
 $rate->perUnit();      // lei pentru o unitate
 $rate->toMdl('19.99'); // din valută în lei; fromMdl() face invers
-$rate->date;           // ziua pentru care BNM a stabilit cursul
-$rate->isStale;        // true: BNM nu răspunde, acesta este ultimul curs cunoscut
+$rate->date;           // ziua cursului
+$rate->isStale;        // true: BNM nu a răspuns, acesta este ultimul curs cunoscut, vedeți date
 ```
 
 | Situația | Rezultatul |
 |---|---|
-| Zi de odihnă sau sărbătoare | Ultimul curs anterior. El este încă în vigoare; `date` arată ziua lui |
-| BNM nu răspunde, în cache este un curs de cel mult 10 zile | Acel curs și `isStale = true`. **Anunțați utilizatorii** |
-| BNM nu răspunde, cache-ul este gol | `BnmUnavailable` |
-| O zi viitoare fără cursuri publicate | `RatesNotPublished` |
+| Zi de odihnă sau sărbătoare | Cursul în vigoare în acea zi, așa cum îl dă BNM |
+| BNM nu a răspuns, în cache este un curs de cel mult 10 zile | Acel curs și `isStale = true`. **Anunțați utilizatorii** |
+| BNM nu a răspuns, cache-ul este gol | `BnmUnavailable` |
+| BNM nu a publicat cursuri pentru acea zi, de exemplu una viitoare | `RatesNotPublished` |
 | Nu există o astfel de valută | `UnknownCurrency` |
 
 Fără cache, fiecare apel întreabă BNM, iar la o întrerupere nu există ultimul curs cunoscut.
+Dacă indicați data, contează doar ziua calendaristică, așa cum este scrisă în fusul ei orar. Fără dată primiți ziua de azi din Moldova.
 Sumele sunt texte, niciodată float. Rotunjirea se face o singură dată, jumătatea în sus; al doilea argument este numărul de zecimale.
 
 ## Laravel
@@ -111,7 +112,7 @@ Mesajele sunt în engleză, română și rusă și urmează limba aplicației.
 Regulile verifică valoarea, dar nu o schimbă: salvați `(string) Phone::parse($value)`.
 
 ```bash
-php artisan vendor:publish --tag=moldova-kit-config   # timp de așteptare, cache, frecvența actualizării
+php artisan vendor:publish --tag=moldova-kit-config   # timp de așteptare, cache, pauza după o eroare
 php artisan vendor:publish --tag=moldova-kit-lang     # mesaje
 ```
 
@@ -138,7 +139,10 @@ $fake->landline();
   calculează, iar alt text oficial nu am găsit. O greșeală de tastare în interiorul numărului nu este observată.
 - Codul fiscal al unei persoane sau organizații nu este întotdeauna IDNP sau IDNO, de exemplu la străinii fără IDNP.
   Nu faceți câmpul obligatoriu pentru toți.
+- Dacă știți un IDNP eliberat care nu începe cu 2, deschideți un issue, dar fără numărul propriu-zis.
+  Hotărârea în vigoare permite doar 2.
 - La verificarea IBAN nu se verifică dacă există codul băncii.
+- Un curs salvat nu este cerut din nou timp de 30 de zile, deci o corectare ulterioară a BNM nu ar fi observată.
 - Codul telefonului arată tipul numărului, nu operatorul. Numerele scurte, de exemplu 112, nu sunt acceptate.
 - Planul de numerotație este cel în vigoare de la 1 ianuarie 2026. Codurile vechi care lipsesc din el sunt respinse.
 - BNM nu garantează că serviciul său este mereu disponibil. Folosiți un cache.

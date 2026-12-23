@@ -15,6 +15,7 @@ use BazMaster\MoldovaKit\Phone\Phone;
 use BazMaster\MoldovaKit\Rates\Bnm;
 use BazMaster\MoldovaKit\Rates\BnmClient;
 use BazMaster\MoldovaKit\Rates\BnmUnavailable;
+use BazMaster\MoldovaKit\Rates\RatesNotPublished;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\HttpFactory;
 
@@ -46,6 +47,6 @@ $bnm = new Bnm(new BnmClient(new Client(['timeout' => 5, 'connect_timeout' => 5]
 try {
     $euro = $bnm->rate('EUR');
     echo "EUR on {$euro->date->format('d.m.Y')}        {$euro->value} MDL, 100 EUR = {$euro->toMdl(100)} MDL", PHP_EOL;
-} catch (BnmUnavailable $exception) {
+} catch (BnmUnavailable|RatesNotPublished $exception) {
     echo 'EUR                      ', $exception->getMessage(), PHP_EOL;
 }
