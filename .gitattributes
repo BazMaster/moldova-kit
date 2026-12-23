@@ -1,0 +1,20 @@
+* text=auto eol=lf
+*.xml text eol=lf
+
+# Files that users of the package do not need
+/.github export-ignore
+/docs export-ignore
+/tests export-ignore
+/examples export-ignore
+/.dockerignore export-ignore
+/.editorconfig export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/AGENTS.md export-ignore
+/CLAUDE.md export-ignore
+/CONTRIBUTING.md export-ignore
+/Dockerfile export-ignore
+/compose.yaml export-ignore
+/phpstan.neon export-ignore
+/phpunit.xml export-ignore
+/pint.json export-ignore
