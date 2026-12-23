@@ -1,0 +1,59 @@
+{
+    "name": "bazmaster/moldova-kit",
+    "description": "Everything a PHP app needs to work in Moldova: IDs, bank accounts, phones, exchange rates",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["moldova", "idnp", "idno", "iban", "phone", "bnm", "exchange-rates", "mdl", "validation", "laravel"],
+    "homepage": "https://github.com/BazMaster/moldova-kit",
+    "support": {
+        "issues": "https://github.com/BazMaster/moldova-kit/issues",
+        "source": "https://github.com/BazMaster/moldova-kit"
+    },
+    "require": {
+        "php": "^8.3",
+        "ext-simplexml": "*",
+        "brick/math": "^0.14.2 || ^0.15 || ^0.16 || ^0.17 || ^0.18 || ^0.19 || ^0.20 || ^1.0",
+        "psr/clock": "^1.0",
+        "psr/http-client": "^1.0",
+        "psr/http-factory": "^1.0",
+        "psr/http-message": "^1.1 || ^2.0",
+        "psr/simple-cache": "^2.0 || ^3.0"
+    },
+    "require-dev": {
+        "guzzlehttp/guzzle": "^7.8.2 || ^8.0",
+        "larastan/larastan": "^3.16",
+        "laravel/pint": "^1.33",
+        "orchestra/testbench": "^10.15 || ^11.5",
+        "phpstan/phpstan": "^2.4",
+        "phpunit/phpunit": "^12.5.8"
+    },
+    "suggest": {
+        "guzzlehttp/guzzle": "An HTTP client for the exchange rates (any PSR-18 client works)"
+    },
+    "autoload": {
+        "psr-4": {
+            "BazMaster\\MoldovaKit\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "BazMaster\\MoldovaKit\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "stan": "phpstan analyse --memory-limit=1G",
+        "style": "pint --test",
+        "fix": "pint",
+        "check": ["@style", "@stan", "@test"]
+    },
+    "extra": {
+        "laravel": {
+            "providers": ["BazMaster\\MoldovaKit\\Laravel\\MoldovaKitServiceProvider"]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable"
+}
