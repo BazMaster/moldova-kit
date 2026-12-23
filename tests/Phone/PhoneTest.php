@@ -35,6 +35,8 @@ final class PhoneTest extends TestCase
         yield ['+373 (0) 60 000 000'];
         yield ['00373060000000'];
         yield ["\u{200E}060000000"];
+        yield ["\u{202A}+373 60 000 000\u{202C}"];
+        yield ["\u{2068}060000000\u{2069}"];
         yield ['060/000000'];
         yield ["060\t000000\r\n"];
     }

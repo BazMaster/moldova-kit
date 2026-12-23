@@ -21,7 +21,9 @@ final readonly class Phone extends Value
     private const string COUNTRY_CODE = '373';
 
     private const array SEPARATORS = [
-        ' ', "\u{00A0}", "\u{202F}", "\u{200E}", "\t", "\r", "\n", '-', "\u{2011}", "\u{2013}", '.', '(', ')', '/',
+        ' ', "\u{00A0}", "\u{202F}", "\t", "\r", "\n", '-', "\u{2011}", "\u{2013}", '.', '(', ')', '/',
+        // Invisible marks of text direction. Some phones and chats add them to a copied number.
+        "\u{200E}", "\u{202A}", "\u{202C}", "\u{2068}", "\u{2069}",
     ];
 
     public function type(): PhoneType
