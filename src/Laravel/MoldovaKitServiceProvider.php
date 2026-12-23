@@ -25,12 +25,12 @@ final class MoldovaKitServiceProvider extends ServiceProvider
 
         $this->app->bind(BnmClient::class, function (Application $app): BnmClient {
             $config = $app->make(Config::class);
-            $timeout = $config->integer('moldova-kit.bnm.timeout');
+            $timeout = $config->integer('moldova-kit.bnm.timeout', 5);
 
             return new BnmClient(
                 new Client(['timeout' => $timeout, 'connect_timeout' => $timeout]),
                 new HttpFactory,
-                $config->string('moldova-kit.bnm.endpoint'),
+                $config->string('moldova-kit.bnm.endpoint', BnmClient::ENDPOINT),
             );
         });
 
@@ -40,9 +40,10 @@ final class MoldovaKitServiceProvider extends ServiceProvider
 
             return new Bnm(
                 $app->make(BnmClient::class),
-                $app->make(CacheFactory::class)->store(is_string($store) ? $store : null),
-                refreshAfter: $config->integer('moldova-kit.bnm.refresh_after'),
-                retryAfter: $config->integer('moldova-kit.bnm.retry_after'),
+                // An empty line in .env gives '' and means the default store too.
+                $app->make(CacheFactory::class)->store(is_string($store) && $store !== '' ? $store : null),
+                new LaravelClock,
+                $config->integer('moldova-kit.bnm.retry_after', 60),
             );
         });
     }

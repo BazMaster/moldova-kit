@@ -15,9 +15,6 @@ use Illuminate\Support\Facades\Facade;
  */
 final class Bnm extends Facade
 {
-    /** The clock moves on, so take a new object every time instead of keeping the first one. */
-    protected static $cached = false;
-
     protected static function getFacadeAccessor(): string
     {
         return BnmRates::class;

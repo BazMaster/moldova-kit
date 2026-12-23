@@ -15,10 +15,7 @@ return [
         // Name of a cache store from config/cache.php. Null means the default store.
         'cache_store' => env('MOLDOVA_KIT_CACHE_STORE'),
 
-        // Seconds before asking again for a day that may still get new rates.
-        'refresh_after' => 3600,
-
-        // Seconds to leave BNM alone after a failure.
+        // Seconds to wait after a failure before asking for the same day again.
         'retry_after' => 60,
     ],
 

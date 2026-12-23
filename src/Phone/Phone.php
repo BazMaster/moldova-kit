@@ -12,6 +12,7 @@ use LogicException;
  * Phone number of Moldova, stored as +373 and the national number.
  *
  * Accepts +373..., 00373..., 373..., 0... and the national number alone, with the usual separators.
+ * The 0 in +373 (0) 60... is dropped, because no national number starts with 0.
  * Short numbers such as 112 are not accepted: they cannot be written in the +373 form.
  * A valid number does not prove that the number is in use.
  */
@@ -20,7 +21,7 @@ final readonly class Phone extends Value
     private const string COUNTRY_CODE = '373';
 
     private const array SEPARATORS = [
-        ' ', "\u{00A0}", "\u{202F}", "\t", "\r", "\n", '-', "\u{2011}", "\u{2013}", '.', '(', ')', '/',
+        ' ', "\u{00A0}", "\u{202F}", "\u{200E}", "\t", "\r", "\n", '-', "\u{2011}", "\u{2013}", '.', '(', ')', '/',
     ];
 
     public function type(): PhoneType
@@ -60,22 +61,26 @@ final readonly class Phone extends Value
     {
         $number = str_replace(self::SEPARATORS, '', $input);
 
-        if ($number === '' || $number[0] === '+') {
-            return $number;
+        if ($number === '') {
+            return '';
         }
 
         if (str_starts_with($number, '00')) {
-            return '+'.substr($number, 2);
-        }
-
-        if ($number[0] === '0') {
-            return '+'.self::COUNTRY_CODE.substr($number, 1);
+            $number = '+'.substr($number, 2);
         }
 
         // 373 is also the code of a town, so a short number that starts with it is a national one.
-        $hasCountryCode = str_starts_with($number, self::COUNTRY_CODE) && strlen($number) >= 11;
+        if (str_starts_with($number, self::COUNTRY_CODE) && strlen($number) >= 11) {
+            $number = '+'.$number;
+        }
 
-        return '+'.($hasCountryCode ? '' : self::COUNTRY_CODE).$number;
+        if (str_starts_with($number, '+'.self::COUNTRY_CODE)) {
+            $number = substr($number, strlen('+'.self::COUNTRY_CODE));
+        } elseif ($number[0] === '+') {
+            return $number;
+        }
+
+        return '+'.self::COUNTRY_CODE.preg_replace('/^0/', '', $number);
     }
 
     protected static function findProblem(string $value): ?Reason

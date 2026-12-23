@@ -18,7 +18,7 @@ final class FakeBnm implements ClientInterface
     /** @var list<string> dates that were asked for */
     public array $asked = [];
 
-    /** @param array<string, string> $answers XML by requested date; other dates have no rates */
+    /** @param array<string, string> $answers XML by requested date; other dates get 404, as from the real service */
     public function __construct(public array $answers = []) {}
 
     public function sendRequest(RequestInterface $request): ResponseInterface
@@ -31,7 +31,7 @@ final class FakeBnm implements ClientInterface
             throw new ConnectException('Connection timed out', $request);
         }
 
-        return new Response(200, ['Content-Type' => 'text/xml'], $this->answers[$date] ?? self::xml($date, ''));
+        return isset($this->answers[$date]) ? new Response(200, [], $this->answers[$date]) : new Response(404);
     }
 
     public static function euro(string $date, string $value): string

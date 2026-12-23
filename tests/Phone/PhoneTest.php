@@ -32,6 +32,9 @@ final class PhoneTest extends TestCase
         yield ['60000000'];
         yield ["+373\u{00A0}60.000.000"];
         yield ["+373\u{202F}60\u{2011}000\u{2013}000"];
+        yield ['+373 (0) 60 000 000'];
+        yield ['00373060000000'];
+        yield ["\u{200E}060000000"];
         yield ['060/000000'];
         yield ["060\t000000\r\n"];
     }
@@ -145,6 +148,6 @@ final class PhoneTest extends TestCase
         yield 'machine number with 8 digits' => ['041000000', Reason::WrongLength];
         yield 'code 70 is not allocable' => ['070000000', Reason::UnallocatedPrefix];
         yield 'code 71 is not allocable' => ['071000000', Reason::UnallocatedPrefix];
-        yield 'zero after the country code' => ['+373060000000', Reason::UnallocatedPrefix];
+        yield 'two zeros after the country code' => ['+3730060000000', Reason::UnallocatedPrefix];
     }
 }
