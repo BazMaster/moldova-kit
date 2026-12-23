@@ -1,0 +1,16 @@
+# Private notes and agent worktrees
+.local/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+vendor/
+node_modules/
+
+# Tool output
+composer.lock
+.phpunit.cache/
+.phpstan/
