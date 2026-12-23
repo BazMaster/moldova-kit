@@ -4,13 +4,16 @@
 
 - Research: sources of all rules, behaviour of the BNM service (`docs/sources.md`).
 - IDNP, IDNO, IBAN, phones, exchange rates, invented values, Laravel layer.
-- A new user tried the README in a plain PHP project and in Laravel 13.
-- Independent test (black box and mutations) and independent code review; the findings are fixed.
+- Independent test (black box and mutations) and two rounds of independent review; no serious finding is left.
+- A new user tried the README in a plain PHP project and in Laravel 13; the unclear parts are fixed.
+- Live request to BNM from GitHub Actions ("Live check of BNM", 23 December 2026).
+- v0.1.0 is released and was installed from GitHub in an empty project and in a new Laravel 13 application.
 
 ## In progress
 
-- Release v0.1.0 and a check of the installation from it.
+- Nothing.
 
 ## Next step
 
-- After the release: Packagist, see `docs/ROADMAP.md`.
+- Publish on Packagist (the owner does it), then remove the `composer config` line from the README files.
+- After that: `docs/ROADMAP.md` and the open issues.
