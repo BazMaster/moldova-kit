@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: PHP ${{ matrix.php }}, Laravel ${{ matrix.laravel }}, ${{ matrix.versions }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4', '8.5']
+        laravel: ['12', '13']
+        versions: [highest]
+        include:
+          - { php: '8.3', laravel: '12', versions: lowest }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Choose the Laravel version
+        run: composer require --dev --no-update "laravel/framework:^${{ matrix.laravel }}.0"
+      - name: Install
+        run: composer update --no-interaction --no-progress ${{ matrix.versions == 'lowest' && '--prefer-lowest' || '' }}
+      - name: Tests
+        run: composer test
+
+  quality:
+    name: Code style and static analysis
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - run: composer validate --strict
+      - run: composer update --no-interaction --no-progress
+      - run: composer style
+      - run: composer stan
+      - run: composer audit
+
+  without-laravel:
+    name: Core without Laravel
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - run: composer update --no-dev --no-interaction --no-progress
+      - name: Laravel must not be installed
+        run: test ! -e vendor/laravel && test ! -e vendor/illuminate
+      - run: php examples/demo.php
