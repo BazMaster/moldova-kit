@@ -6,6 +6,8 @@
 
 Tot ce îi trebuie unei aplicații PHP ca să lucreze în Moldova: IDNP și IDNO, conturi bancare, telefoane și cursuri valutare oficiale, într-un singur pachet mic.
 
+Rulați în proiectul dumneavoastră. Într-un dosar gol rulați mai întâi `composer init -n`.
+
 ```bash
 composer config repositories.moldova-kit vcs https://github.com/BazMaster/moldova-kit
 composer require bazmaster/moldova-kit guzzlehttp/guzzle
@@ -18,8 +20,22 @@ Phone::parse('060 123-456')->type();          // PhoneType::Mobile, se păstreaz
 $bnm->rate('EUR')->toMdl('100');              // suma în lei ca text, la cursul oficial de azi
 ```
 
+Rezultatul [examples/demo.php](examples/demo.php), rulat la 23 decembrie 2026:
+
+```text
+IDNP 2900123456789       valid format
+IDNO 2900123456789       it starts with the wrong digit
+IBAN                     MD69 AA12 3456 7890 1234 5678, bank AA
+IBAN with a typo         Invalid IBAN: its check digits do not match.
+Phone 060 123-456        +37360123456, mobile
+EUR on 23.12.2026        20.0789 MDL, 100 EUR = 2007.89 MDL
+```
+
 > **Un format corect nu dovedește că persoana, compania, contul sau numărul de telefon există.**
 > Pachetul găsește doar valorile care sigur sunt greșite. Toate numerele de pe această pagină sunt inventate.
+
+Clasele sunt în `BazMaster\MoldovaKit`: `Identity\Idnp`, `Identity\Idno`, `Banking\Iban`, `Phone\Phone`, `Phone\PhoneType`,
+`Rates\Bnm`, `Reason`. Toate liniile `use` sunt în exemplul demo.
 
 Este nevoie de PHP 8.3 sau mai nou. Laravel 12 și 13 sunt acceptate, dar nu obligatorii.
 Pachetul nu este încă pe Packagist, de aceea este nevoie de prima comandă.
@@ -44,7 +60,8 @@ try {
 }
 ```
 
-Mesajul nu conține niciodată valoarea respinsă, astfel datele personale nu ajung în jurnale.
+Valoarea trebuie să fie text (string).
+Mesajul nu conține niciodată valoarea respinsă, astfel încât datele personale nu ajung în jurnale.
 Pentru stocare folosiți `(string) $iban` sau `$iban->value`: este valoarea în forma unică.
 
 | Clasa | Ce se verifică | Metode suplimentare |
@@ -59,14 +76,19 @@ Pentru stocare folosiți `(string) $iban` sau `$iban->value`: este valoarea în 
 
 ## Cursurile Băncii Naționale a Moldovei
 
+Cache-ul din acest exemplu: `composer require symfony/cache`. Merge și orice alt cache PSR-16.
+
 ```php
 use BazMaster\MoldovaKit\Rates\Bnm;
 use BazMaster\MoldovaKit\Rates\BnmClient;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\HttpFactory;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Psr16Cache;
 
+$cache = new Psr16Cache(new FilesystemAdapter);
 $client = new BnmClient(new Client(['timeout' => 5]), new HttpFactory);
-$bnm = new Bnm($client, $cache); // $cache: orice cache PSR-16; nu este obligatoriu, dar vedeți mai jos
+$bnm = new Bnm($client, $cache); // un cache PSR-16; poate lipsi, dar vedeți mai jos
 
 $rate = $bnm->rate('EUR', new DateTimeImmutable('2026-12-20'));
 
@@ -74,21 +96,26 @@ $rate->value;          // lei pentru $rate->nominal unități, ca text
 $rate->nominal;        // 1 pentru EUR, dar 10 sau 100 pentru unele valute
 $rate->perUnit();      // lei pentru o unitate
 $rate->toMdl('19.99'); // din valută în lei; fromMdl() face invers
-$rate->date;           // ziua cursului
+$rate->date;           // ziua cursului, DateTimeImmutable
 $rate->isStale;        // true: BNM nu a răspuns, acesta este ultimul curs cunoscut, vedeți date
 ```
 
 | Situația | Rezultatul |
 |---|---|
-| Zi de odihnă sau sărbătoare | Cursul în vigoare în acea zi, așa cum îl dă BNM |
-| BNM nu a răspuns, în cache este un curs de cel mult 10 zile | Acel curs și `isStale = true`. **Anunțați utilizatorii** |
-| BNM nu a răspuns, cache-ul este gol | `BnmUnavailable` |
-| BNM nu a publicat cursuri pentru acea zi, de exemplu una viitoare | `RatesNotPublished` |
+| Weekend sau sărbătoare | Cursul în vigoare în acea zi, așa cum îl dă BNM |
+| BNM nu a răspuns pentru azi sau pentru o zi trecută, în cache este un curs de cel mult 10 zile | Acel curs și `isStale = true`. **Anunțați utilizatorii** |
+| BNM nu a răspuns, în cache nu este un curs potrivit | `BnmUnavailable` |
+| BNM nu are cursuri pentru acea zi, de exemplu una viitoare, iar în cache nu este nimic potrivit | `RatesNotPublished` |
 | Nu există o astfel de valută | `UnknownCurrency` |
+
+Aceste excepții sunt în `BazMaster\MoldovaKit\Rates`. Tratați-le: o întrerupere este posibilă la orice apel.
+
+La o întrerupere, primul apel pentru o zi așteaptă cât permite clientul HTTP. Cu un cache, următoarele apeluri pentru
+aceeași zi nu întreabă BNM timp de 60 de secunde.
 
 Fără cache, fiecare apel întreabă BNM, iar la o întrerupere nu există ultimul curs cunoscut.
 Dacă indicați data, contează doar ziua calendaristică, așa cum este scrisă în fusul ei orar. Fără dată primiți ziua de azi din Moldova.
-Sumele sunt texte, niciodată float. Rotunjirea se face o singură dată, jumătatea în sus; al doilea argument este numărul de zecimale.
+Sumele sunt texte cu punct zecimal, de exemplu `1250.50`, niciodată float. Forma `1250,50` este respinsă. Rotunjirea se face o singură dată, jumătatea în sus; al doilea argument este numărul de zecimale.
 
 ## Laravel
 
@@ -108,7 +135,8 @@ $request->validate([
 Bnm::rate('EUR', now()->subDay())->toMdl('19.99');
 ```
 
-Mesajele sunt în engleză, română și rusă și urmează limba aplicației.
+Mesajele acestor reguli sunt în engleză, română și rusă și urmează limba aplicației.
+Regulile proprii, de exemplu `required`, sunt traduse separat de Laravel.
 Regulile verifică valoarea, dar nu o schimbă: salvați `(string) Phone::parse($value)`.
 
 ```bash
@@ -129,7 +157,10 @@ $fake->mobile();
 $fake->landline();
 ```
 
-> **Un număr generat poate aparține din întâmplare unei persoane reale.** Cel mai probabil este la telefoane, pentru că
+Pentru a testa cursurile fără BNM, dați clasei `BnmClient` un client PSR-18 fals, de exemplu Guzzle cu `MockHandler`.
+În Laravel înregistrați în container propriul `BnmClient`.
+
+> **Un număr generat poate aparține din întâmplare unei persoane reale.** Riscul este cel mai mare la telefoane, pentru că
 > în Moldova nu există numere rezervate pentru exemple: nu sunați niciodată la ele și nu trimiteți mesaje. IDNP și IDNO
 > folosesc anul `900`, iar IBAN folosește banca `XX`, care nu ar trebui să existe, dar aceasta nu este o garanție.
 

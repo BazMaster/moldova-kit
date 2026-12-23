@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Shows every module. Run it in a project where the package is installed, or in this repository:
- * php examples/demo.php
+ * Shows every module and makes one request to BNM. Run it in this repository: php examples/demo.php
+ * It ends with an error when there is no rate, so that the live check in GitHub Actions can fail.
  */
 
 use BazMaster\MoldovaKit\Banking\Iban;
@@ -49,4 +49,5 @@ try {
     echo "EUR on {$euro->date->format('d.m.Y')}        {$euro->value} MDL, 100 EUR = {$euro->toMdl(100)} MDL", PHP_EOL;
 } catch (BnmUnavailable|RatesNotPublished $exception) {
     echo 'EUR                      ', $exception->getMessage(), PHP_EOL;
+    exit(1);
 }

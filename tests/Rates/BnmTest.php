@@ -98,6 +98,8 @@ final class BnmTest extends TestCase
         $this->clock->set('2026-12-23 10:00');
 
         self::assertTrue($this->bnm->rate('EUR')->isStale);
+        self::assertTrue($this->bnm->rate('EUR')->isStale);
+        self::assertSame(['22.12.2026', '23.12.2026'], $this->service->asked, 'BNM is not asked on every call.');
     }
 
     public function test_a_stale_rate_is_replaced_when_bnm_is_back(): void
