@@ -1,0 +1,15 @@
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/). Before 1.0 a minor version may change the API.
+
+## [Unreleased]
+
+### Added
+
+- `Idnp` and `Idno`: format checks with a reason of rejection.
+- `Iban`: check digits, bank code and formatting.
+- `Phone`: one `+373` form, number type by the National Numbering Plan of 2026.
+- `Bnm`: official exchange rates with a cache, a mark for stale rates and exact decimal conversion.
+- `FakeData`: invented values for tests.
+- Laravel 12 and 13: validation rules, `Bnm` facade, configuration, messages in English, Romanian and Russian.
