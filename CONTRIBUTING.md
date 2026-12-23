@@ -3,6 +3,8 @@
 You need Docker. PHP and Composer run inside the container.
 
 ```bash
+git clone https://github.com/BazMaster/moldova-kit.git
+cd moldova-kit
 docker compose run --rm php composer update
 docker compose run --rm php composer check
 ```

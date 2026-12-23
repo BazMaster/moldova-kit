@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 
 - `Idnp` and `Idno`: format checks with a reason of rejection.
@@ -13,3 +15,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `Bnm`: official exchange rates with a cache, a mark for stale rates and exact decimal conversion.
 - `FakeData`: invented values for tests.
 - Laravel 12 and 13: validation rules, `Bnm` facade, configuration, messages in English, Romanian and Russian.
+
+[Unreleased]: https://github.com/BazMaster/moldova-kit/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/BazMaster/moldova-kit/releases/tag/v0.1.0
