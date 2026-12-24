@@ -9,7 +9,6 @@ Tot ce îi trebuie unei aplicații PHP ca să lucreze în Moldova: IDNP și IDNO
 Rulați în proiectul dumneavoastră. Într-un dosar gol rulați mai întâi `composer init -n`.
 
 ```bash
-composer config repositories.moldova-kit vcs https://github.com/BazMaster/moldova-kit
 composer require bazmaster/moldova-kit guzzlehttp/guzzle
 ```
 
@@ -38,7 +37,6 @@ Clasele sunt în `BazMaster\MoldovaKit`: `Identity\Idnp`, `Identity\Idno`, `Bank
 `Rates\Bnm`, `Reason`. Toate liniile `use` sunt în exemplul demo.
 
 Este nevoie de PHP 8.3 sau mai nou. Laravel 12 și 13 sunt acceptate, dar nu obligatorii.
-Pachetul nu este încă pe Packagist, de aceea este nevoie de prima comandă.
 
 ## IDNP, IDNO, IBAN și telefoane
 

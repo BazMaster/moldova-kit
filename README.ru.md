@@ -9,7 +9,6 @@
 Выполните это в своём проекте. В пустой папке сначала запустите `composer init -n`.
 
 ```bash
-composer config repositories.moldova-kit vcs https://github.com/BazMaster/moldova-kit
 composer require bazmaster/moldova-kit guzzlehttp/guzzle
 ```
 
@@ -38,7 +37,6 @@ EUR on 23.12.2026        20.0789 MDL, 100 EUR = 2007.89 MDL
 `Rates\Bnm`, `Reason`. Все строки `use` есть в демо.
 
 Нужен PHP 8.3 или новее. Laravel 12 и 13 поддерживаются, но не обязательны.
-Пакета пока нет на Packagist, поэтому нужна первая команда.
 
 ## IDNP, IDNO, IBAN и телефоны
 
