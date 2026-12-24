@@ -68,11 +68,15 @@ Pentru stocare folosiți `(string) $iban` sau `$iban->value`: este valoarea în 
 |---|---|---|
 | `Identity\Idnp` | 13 cifre, prima este 2 | |
 | `Identity\Idno` | 13 cifre, prima este 1 | |
-| `Banking\Iban` | `MD`, 24 de caractere, cifrele de control. Se acceptă spații și litere mici | `format()`, `bankCode()`, `accountNumber()` |
+| `Banking\Iban` | `MD`, 24 de caractere, cifrele de control. Se acceptă spații și litere mici | `format()`, `bankCode()`, `bankName()`, `accountNumber()` |
 | `Phone\Phone` | Codul și lungimea conform Planului Național de Numerotație din 2026 | `type()`, `isMobile()`, `isLandline()`, `formatInternational()`, `formatNational()` |
 
 `Phone` înțelege `+373 60 123 456`, `0037360123456`, `37360123456`, `060123456` și `60123456`
 și păstrează întotdeauna `+37360123456`.
+
+`$iban->bankName()` dă denumirea oficială din [lista BNM](docs/sources.md#names-of-banks), de exemplu
+`BC "Moldindconbank" S.A.` pentru codul `ML`. În listă sunt și companii de plăți și Trezoreria de Stat.
+Un cod necunoscut dă `null`, iar IBAN-ul rămâne valid. O bancă redenumită are denumirea nouă; o bancă închisă, pe care BNM a scos-o din listă, dă `null`.
 
 ## Cursurile Băncii Naționale a Moldovei
 
@@ -144,6 +148,31 @@ php artisan vendor:publish --tag=moldova-kit-config   # timp de așteptare, cach
 php artisan vendor:publish --tag=moldova-kit-lang     # mesaje
 ```
 
+### Încărcarea cursurilor înainte de venirea vizitatorilor
+
+```bash
+php artisan moldova-kit:rates              # ziua de azi în Moldova
+php artisan moldova-kit:rates 2026-12-22   # altă zi
+```
+
+```text
+Rates for 2026-12-22: 40 currencies.
+```
+
+Comanda pune cursurile în cache. Dacă BNM nu răspunde sau sunt cunoscute doar cursuri vechi, comanda afișează motivul și
+returnează codul de ieșire 1. O dată greșită dă codul 2. Rulați comanda după un program:
+
+```php
+// routes/console.php
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('moldova-kit:rates')->hourly();
+```
+
+Prima rulare reușită a zilei întreabă BNM, iar următoarele găsesc cursurile în cache. După o întrerupere, următoarea
+rulare încearcă din nou. [Scheduler-ul Laravel](https://laravel.com/docs/scheduling#running-the-scheduler) trebuie să fie
+pornit, iar cache-ul trebuie să fie comun cu aplicația web: `array` nu păstrează nimic între cereri.
+
 ## Valori pentru teste
 
 ```php
@@ -172,7 +201,8 @@ Pentru a testa cursurile fără BNM, dați clasei `BnmClient` un client PSR-18 f
   Nu faceți câmpul obligatoriu pentru toți.
 - Dacă știți un IDNP eliberat care nu începe cu 2, deschideți un issue, dar fără numărul propriu-zis.
   Hotărârea în vigoare permite doar 2.
-- La verificarea IBAN nu se verifică dacă există codul băncii.
+- La verificarea IBAN nu se verifică dacă există codul băncii. `bankName()` cunoaște lista BNM din 21 decembrie 2026;
+  pentru schimbările ulterioare este nevoie de o versiune nouă a pachetului. Denumirea nu dovedește că banca are licență astăzi.
 - Un curs salvat nu este cerut din nou timp de 30 de zile, deci o corectare ulterioară a BNM nu ar fi observată.
 - Codul telefonului arată tipul numărului, nu operatorul. Numerele scurte, de exemplu 112, nu sunt acceptate.
 - Planul de numerotație este cel în vigoare de la 1 ianuarie 2026. Codurile vechi care lipsesc din el sunt respinse.
