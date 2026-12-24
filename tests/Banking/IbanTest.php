@@ -45,9 +45,27 @@ final class IbanTest extends TestCase
     /** @return iterable<string, array{string, ?string}> */
     public static function bankNames(): iterable
     {
-        yield 'bank' => ['ML', 'BC "Moldindconbank" S.A.'];
-        yield 'renamed bank, was Eximbank' => ['EX', '"INTESA SANPAOLO BANK" S.A.'];
-        yield 'not a bank' => ['TR', 'Trezoreria de Stat din cadrul Ministerului Finanțelor'];
+        // The whole list of BNM (docs/sources.md): banks, then other participants.
+        yield 'AG' => ['AG', 'BC "MAIB" S.A.'];
+        yield 'PR' => ['PR', 'B.C. "ProCredit Bank" S.A.'];
+        yield 'CM' => ['CM', 'B.C. "COMERȚBANK" S.A.'];
+        yield 'EN' => ['EN', 'B.C. "ENERGBANK" S.A.'];
+        yield 'EC' => ['EC', 'BC "EuroCreditBank" S.A.'];
+        yield 'EX' => ['EX', '"INTESA SANPAOLO BANK" S.A.'];
+        yield 'FT' => ['FT', '"FinComBank" S.A.'];
+        yield 'MO' => ['MO', 'OTP Bank S.A.'];
+        yield 'ML' => ['ML', 'BC "Moldindconbank" S.A.'];
+        yield 'VI' => ['VI', 'B.C. "VICTORIABANK" S.A.'];
+        yield 'NB' => ['NB', 'Banca Națională a Moldovei'];
+        yield 'TR' => ['TR', 'Trezoreria de Stat din cadrul Ministerului Finanțelor'];
+        yield 'TI' => ['TI', 'Centrul de casă și decontări din or.Tiraspol'];
+        yield 'DC' => ['DC', 'Depozitarul central unic al valorilor mobiliare'];
+        yield 'FG' => ['FG', 'Fondul de garantare a depozitelor în sistemul bancar'];
+        yield 'PN' => ['PN', '"Paynet Services" SRL'];
+        yield 'AR' => ['AR', '"BPAY" SRL'];
+        yield 'QW' => ['QW', '"QIWI-M" SRL'];
+        yield 'PM' => ['PM', '"Paymaster" SRL'];
+        yield 'MC' => ['MC', '"Moldcell" SA'];
         yield 'unknown code' => ['XX', null];
         yield 'unknown code of digits' => ['22', null];
     }
