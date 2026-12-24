@@ -38,6 +38,8 @@ Clasele sunt în `BazMaster\MoldovaKit`: `Identity\Idnp`, `Identity\Idno`, `Bank
 
 Este nevoie de PHP 8.3 sau mai nou. Laravel 12 și 13 sunt acceptate, dar nu obligatorii.
 
+L-ați încercat? [Scrieți ce a ieșit](https://github.com/BazMaster/moldova-kit/issues/10). Ajunge un rând, chiar dacă v-ați oprit la primul pas.
+
 ## IDNP, IDNO, IBAN și telefoane
 
 `Idnp`, `Idno`, `Iban` și `Phone` au aceleași patru metode:
