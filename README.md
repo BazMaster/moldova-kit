@@ -9,7 +9,6 @@ Everything a PHP app needs to work in Moldova: IDs, bank accounts, phones and of
 Run this in your project. In an empty folder run `composer init -n` first.
 
 ```bash
-composer config repositories.moldova-kit vcs https://github.com/BazMaster/moldova-kit
 composer require bazmaster/moldova-kit guzzlehttp/guzzle
 ```
 
@@ -38,7 +37,6 @@ The classes are in `BazMaster\MoldovaKit`: `Identity\Idnp`, `Identity\Idno`, `Ba
 `Rates\Bnm`, `Reason`. The demo shows every `use` line.
 
 Needs PHP 8.3 or newer. Laravel 12 and 13 are supported but not required.
-The package is not on Packagist yet, that is why the first command is there.
 
 ## IDNP, IDNO, IBAN and phone numbers
 

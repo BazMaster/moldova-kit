@@ -2,7 +2,6 @@
 
 ## Next
 
-- Publish on Packagist.
 - Check digits of IDNP and IDNO, if an official text with the algorithm is found.
 - Form request example and JSON output: open issues for contributors.
 

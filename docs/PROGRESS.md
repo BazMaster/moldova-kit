@@ -15,11 +15,12 @@
 - v0.2.0 is released. It was installed by the README in new Laravel 12 and 13 applications; the command was checked there
   with an invented BNM server: success, cache, stale rates, outage and a wrong date.
 
+- The package is on Packagist since 24 December 2026, and the README files no longer need the `composer config` line.
+
 ## In progress
 
 - Nothing.
 
 ## Next step
 
-- Publish on Packagist (the owner does it), then remove the `composer config` line from the README files.
-- After that: `docs/ROADMAP.md` and the open issues.
+- `docs/ROADMAP.md` and the open issues.
