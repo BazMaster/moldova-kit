@@ -9,6 +9,10 @@
 - Live request to BNM from GitHub Actions ("Live check of BNM", 23 December 2026).
 - v0.1.0 is released and was installed from GitHub in an empty project and in a new Laravel 13 application.
 
+- Version 0.2.0: names of banks from the current list of BNM, command `moldova-kit:rates`.
+- The command ran once against the real BNM from GitHub Actions in a new Laravel 13 application (24 December 2026):
+  40 currencies, then the cache, an outage and a wrong date.
+
 ## In progress
 
 - Nothing.

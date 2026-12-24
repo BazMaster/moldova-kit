@@ -24,6 +24,16 @@ final readonly class Iban extends Value
         return substr($this->value, 4, 2);
     }
 
+    /**
+     * Official name of the bank or other participant with this code, in Romanian.
+     *
+     * Null means that the code is not in the list of BNM that this version of the package has. The IBAN is still valid.
+     */
+    public function bankName(): ?string
+    {
+        return BankList::name($this->bankCode());
+    }
+
     public function accountNumber(): string
     {
         return substr($this->value, 6);

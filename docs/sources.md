@@ -43,6 +43,23 @@ If you find the algorithm in an official text, please open an issue.
   annex, point 2.1. Read on 2026-12-23.
 - The package does not check that the bank code exists.
 
+## Names of banks
+
+- **Rule used:** 20 codes with names, from the current list of BNM. A code outside the list has no name.
+- **Source:** National Bank of Moldova, "Lista identificatorilor băncilor și ai altor participanți la SAPI, utilizați la
+  formarea codurilor IBAN", [PDF in Romanian](https://www.bnm.md/files/Lista%20iban%20SAPI%20-%20ro_0.pdf) and
+  [PDF in English](https://www.bnm.md/files/Lista%20iban%20SAPI%20-%20en_0.pdf), linked from the
+  [page about IBAN](https://www.bnm.md/en/content/iban). Read on 2026-12-24.
+- The PDF has no date inside. The server says that both files were last changed on 21 December 2026.
+- All 20 codes and names were compared in both PDFs and are the same.
+- The names are copied from the list. Only the mixed quotation marks and the old letters ţ and ş are written in one way.
+- The address of the PDF changes with each version, and older files are removed. Start from the page about IBAN.
+- An older version of the list, seen only in a search result, has Eximbank for the code `EX`. The current one has
+  Intesa Sanpaolo Bank. What the package does with renamed and closed banks: `docs/decisions/005-bank-names.md`.
+- The [page about licensed banks](https://www.bnm.md/en/content/authorized-banks-republic-moldova) (read on 2026-12-24)
+  has the same ten banks, but writes some names in another way, for example "MOLDOVA - AGROINDBANK" for MAIB.
+  The package follows the list of identifiers.
+
 ## Phone numbers
 
 - **Rule used:** country code 373; 8 digits after it, or 9 for the codes 41-44; the codes from table 3 of the plan.

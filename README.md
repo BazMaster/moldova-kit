@@ -68,11 +68,15 @@ Use `(string) $iban` or `$iban->value` to store the normalized value.
 |---|---|---|
 | `Identity\Idnp` | 13 digits, starts with 2 | |
 | `Identity\Idno` | 13 digits, starts with 1 | |
-| `Banking\Iban` | `MD`, 24 characters, check digits. Spaces and lower case are accepted | `format()`, `bankCode()`, `accountNumber()` |
+| `Banking\Iban` | `MD`, 24 characters, check digits. Spaces and lower case are accepted | `format()`, `bankCode()`, `bankName()`, `accountNumber()` |
 | `Phone\Phone` | Code and length by the National Numbering Plan of 2026 | `type()`, `isMobile()`, `isLandline()`, `formatInternational()`, `formatNational()` |
 
 `Phone` understands `+373 60 123 456`, `0037360123456`, `37360123456`, `060123456` and `60123456`,
 and always stores `+37360123456`.
+
+`$iban->bankName()` gives the official Romanian name by the [list of BNM](docs/sources.md#names-of-banks), for example
+`BC "Moldindconbank" S.A.` for the code `ML`. The list also has payment companies and the State Treasury.
+An unknown code gives `null`, and the IBAN stays valid. A renamed bank has its new name; a closed bank that BNM removed gives `null`.
 
 ## Exchange rates of the National Bank of Moldova
 
@@ -144,6 +148,31 @@ php artisan vendor:publish --tag=moldova-kit-config   # timeout, cache store, pa
 php artisan vendor:publish --tag=moldova-kit-lang     # messages
 ```
 
+### Load the rates before visitors come
+
+```bash
+php artisan moldova-kit:rates              # today in Moldova
+php artisan moldova-kit:rates 2026-12-22   # another day
+```
+
+```text
+Rates for 2026-12-22: 40 currencies.
+```
+
+The command puts the rates into the cache. When BNM gives no answer, has no rates for the day or only old rates are
+known, it prints a message and returns the exit code 1. A wrong date gives the code 2. Run it on a schedule:
+
+```php
+// routes/console.php
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('moldova-kit:rates')->hourly();
+```
+
+The first successful run of a day asks BNM, and the next ones find the rates in the cache. After an outage the next run
+tries again, unless another request failed less than 60 seconds before it. The [scheduler of Laravel](https://laravel.com/docs/scheduling#running-the-scheduler) must be running, and
+the cache store must be shared with the web application: `array` and `null` keep nothing between requests, and the command does not notice it.
+
 ## Values for tests
 
 ```php
@@ -172,7 +201,8 @@ In Laravel bind your own `BnmClient` in the container.
   Do not make the field required for everyone.
 - If you know of an issued IDNP that does not start with 2, please open an issue without the number itself.
   The current decision allows only 2.
-- The IBAN check does not look at whether the bank code exists.
+- The IBAN check does not look at whether the bank code exists. `bankName()` knows the list of BNM of 21 December 2026;
+  later changes need a new version of the package. A name does not prove that the bank has a licence today.
 - A saved rate is not asked again for 30 days, so a later correction by BNM would not be seen.
 - Phone codes show the type of number, not the operator. Short numbers such as 112 are not accepted.
 - The numbering plan is the one in force since 1 January 2026. Older codes that it dropped are rejected.
