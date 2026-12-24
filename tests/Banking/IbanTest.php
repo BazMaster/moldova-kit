@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace BazMaster\MoldovaKit\Tests\Banking;
 
+use BazMaster\MoldovaKit\Banking\CheckDigits;
 use BazMaster\MoldovaKit\Banking\Iban;
 use BazMaster\MoldovaKit\Reason;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -35,6 +36,27 @@ final class IbanTest extends TestCase
         self::assertTrue(Iban::isValid('MD73XXABCDEFGHIJKLMNOPQR'));
     }
 
+    #[DataProvider('bankNames')]
+    public function test_it_gives_the_name_of_the_bank(string $code, ?string $name): void
+    {
+        self::assertSame($name, self::ibanOf($code)->bankName());
+    }
+
+    /** @return iterable<string, array{string, ?string}> */
+    public static function bankNames(): iterable
+    {
+        yield 'bank' => ['ML', 'BC "Moldindconbank" S.A.'];
+        yield 'renamed bank, was Eximbank' => ['EX', '"INTESA SANPAOLO BANK" S.A.'];
+        yield 'not a bank' => ['TR', 'Trezoreria de Stat din cadrul Ministerului Finanțelor'];
+        yield 'unknown code' => ['XX', null];
+        yield 'unknown code of digits' => ['22', null];
+    }
+
+    public function test_the_name_does_not_depend_on_the_case_of_the_input(): void
+    {
+        self::assertSame('BC "MAIB" S.A.', Iban::parse(strtolower((string) self::ibanOf('AG')))->bankName());
+    }
+
     #[DataProvider('invalidIbans')]
     public function test_it_explains_why_an_iban_is_rejected(string $input, Reason $reason): void
     {
@@ -63,6 +85,14 @@ final class IbanTest extends TestCase
 
         self::assertTrue(Iban::isValid('MD98'.$bban));
         self::assertSame(Reason::WrongCheckDigits, Iban::check('MD01'.$bban));
+    }
+
+    /** An invented account: all zeros. */
+    private static function ibanOf(string $bankCode): Iban
+    {
+        $bban = $bankCode.str_repeat('0', 18);
+
+        return Iban::parse('MD'.CheckDigits::calculate('MD', $bban).$bban);
     }
 
     private static function bbanWithCheckDigits(string $digits): string
