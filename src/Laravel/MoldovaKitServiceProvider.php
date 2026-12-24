@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace BazMaster\MoldovaKit\Laravel;
 
+use BazMaster\MoldovaKit\Laravel\Console\RatesCommand;
 use BazMaster\MoldovaKit\Rates\Bnm;
 use BazMaster\MoldovaKit\Rates\BnmClient;
 use GuzzleHttp\Client;
@@ -53,6 +54,7 @@ final class MoldovaKitServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(self::LANG, 'moldova-kit');
 
         if ($this->app->runningInConsole()) {
+            $this->commands([RatesCommand::class]);
             $this->publishes([self::CONFIG => $this->app->configPath('moldova-kit.php')], 'moldova-kit-config');
             $this->publishes([self::LANG => $this->app->langPath('vendor/moldova-kit')], 'moldova-kit-lang');
         }
