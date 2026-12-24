@@ -159,8 +159,8 @@ php artisan moldova-kit:rates 2026-12-22   # another day
 Rates for 2026-12-22: 40 currencies.
 ```
 
-The command puts the rates into the cache. When BNM gives no answer or only old rates are known, it prints the reason and
-returns the exit code 1. A wrong date gives the code 2. Run it on a schedule:
+The command puts the rates into the cache. When BNM gives no answer, has no rates for the day or only old rates are
+known, it prints a message and returns the exit code 1. A wrong date gives the code 2. Run it on a schedule:
 
 ```php
 // routes/console.php
@@ -170,8 +170,8 @@ Schedule::command('moldova-kit:rates')->hourly();
 ```
 
 The first successful run of a day asks BNM, and the next ones find the rates in the cache. After an outage the next run
-tries again. The [scheduler of Laravel](https://laravel.com/docs/scheduling#running-the-scheduler) must be running, and
-the cache store must be shared with the web application: `array` keeps nothing between requests.
+tries again, unless another request failed less than 60 seconds before it. The [scheduler of Laravel](https://laravel.com/docs/scheduling#running-the-scheduler) must be running, and
+the cache store must be shared with the web application: `array` and `null` keep nothing between requests, and the command does not notice it.
 
 ## Values for tests
 

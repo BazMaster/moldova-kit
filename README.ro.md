@@ -74,7 +74,7 @@ Pentru stocare folosiți `(string) $iban` sau `$iban->value`: este valoarea în 
 `Phone` înțelege `+373 60 123 456`, `0037360123456`, `37360123456`, `060123456` și `60123456`
 și păstrează întotdeauna `+37360123456`.
 
-`$iban->bankName()` dă denumirea oficială din [lista BNM](docs/sources.md#names-of-banks), de exemplu
+`$iban->bankName()` dă denumirea oficială în limba română din [lista BNM](docs/sources.md#names-of-banks), de exemplu
 `BC "Moldindconbank" S.A.` pentru codul `ML`. În listă sunt și companii de plăți și Trezoreria de Stat.
 Un cod necunoscut dă `null`, iar IBAN-ul rămâne valid. O bancă redenumită are denumirea nouă; o bancă închisă, pe care BNM a scos-o din listă, dă `null`.
 
@@ -159,8 +159,8 @@ php artisan moldova-kit:rates 2026-12-22   # altă zi
 Rates for 2026-12-22: 40 currencies.
 ```
 
-Comanda pune cursurile în cache. Dacă BNM nu răspunde sau sunt cunoscute doar cursuri vechi, comanda afișează motivul și
-returnează codul de ieșire 1. O dată greșită dă codul 2. Rulați comanda după un program:
+Comanda pune cursurile în cache. Dacă BNM nu răspunde, nu are cursuri pentru acea zi sau sunt cunoscute doar cursuri
+vechi, comanda afișează un mesaj și returnează codul de ieșire 1. O dată greșită dă codul 2. Programați rularea periodică a comenzii:
 
 ```php
 // routes/console.php
@@ -170,8 +170,8 @@ Schedule::command('moldova-kit:rates')->hourly();
 ```
 
 Prima rulare reușită a zilei întreabă BNM, iar următoarele găsesc cursurile în cache. După o întrerupere, următoarea
-rulare încearcă din nou. [Scheduler-ul Laravel](https://laravel.com/docs/scheduling#running-the-scheduler) trebuie să fie
-pornit, iar cache-ul trebuie să fie comun cu aplicația web: `array` nu păstrează nimic între cereri.
+rulare încearcă din nou, dacă nicio altă cerere nu a eșuat cu mai puțin de 60 de secunde înainte. [Scheduler-ul Laravel](https://laravel.com/docs/scheduling#running-the-scheduler) trebuie să fie
+pornit, iar cache-ul trebuie să fie comun cu aplicația web: `array` și `null` nu păstrează nimic între cereri, iar comanda nu observă acest lucru.
 
 ## Valori pentru teste
 
