@@ -38,6 +38,8 @@ The classes are in `BazMaster\MoldovaKit`: `Identity\Idnp`, `Identity\Idno`, `Ba
 
 Needs PHP 8.3 or newer. Laravel 12 and 13 are supported but not required.
 
+Tried it? [Tell me what happened](https://github.com/BazMaster/moldova-kit/issues/10). One line is enough, also if you stopped at the first step.
+
 ## IDNP, IDNO, IBAN and phone numbers
 
 `Idnp`, `Idno`, `Iban` and `Phone` have the same four methods:
