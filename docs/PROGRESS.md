@@ -12,6 +12,8 @@
 - Version 0.2.0: names of banks from the current list of BNM, command `moldova-kit:rates`.
 - The command ran once against the real BNM from GitHub Actions in a new Laravel 13 application (24 December 2026):
   40 currencies, then the cache, an outage and a wrong date.
+- v0.2.0 is released. It was installed by the README in new Laravel 12 and 13 applications; the command was checked there
+  with an invented BNM server: success, cache, stale rates, outage and a wrong date.
 
 ## In progress
 
