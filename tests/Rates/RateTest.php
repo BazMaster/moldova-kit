@@ -12,6 +12,23 @@ use PHPUnit\Framework\TestCase;
 
 final class RateTest extends TestCase
 {
+    public function test_json_keeps_the_decimal_and_the_local_date(): void
+    {
+        $day = new DateTimeImmutable('2026-12-22T00:15:00+02:00');
+        foreach ([false, true] as $stale) {
+            $rate = new Rate('JPY', 100, '11.2300', $day, $stale);
+            $json = json_encode($rate, JSON_THROW_ON_ERROR);
+
+            self::assertSame([
+                'currency' => 'JPY',
+                'nominal' => 100,
+                'value' => '11.2300',
+                'date' => '2026-12-22',
+                'isStale' => $stale,
+            ], json_decode($json, true, flags: JSON_THROW_ON_ERROR));
+        }
+    }
+
     public function test_it_respects_the_nominal(): void
     {
         $yen = new Rate('JPY', 100, '11.2345', new DateTimeImmutable('2026-12-22'));

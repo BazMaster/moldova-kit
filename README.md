@@ -78,6 +78,9 @@ and always stores `+37360123456`.
 `BC "Moldindconbank" S.A.` for the code `ML`. The list also has payment companies and the State Treasury.
 An unknown code gives `null`, and the IBAN stays valid. A renamed bank has its new name; a closed bank that BNM removed gives `null`.
 
+With `json_encode()`, a checked value becomes its normalized string. A rate becomes an object with
+`currency`, `nominal`, `value` (a decimal string), `date` (YYYY-MM-DD) and `isStale`.
+
 ## Exchange rates of the National Bank of Moldova
 
 This example uses `composer require symfony/cache` as the cache. Any other PSR-16 cache works too.

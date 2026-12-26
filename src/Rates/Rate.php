@@ -8,13 +8,14 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use InvalidArgumentException;
+use JsonSerializable;
 
 /**
  * Official rate of one currency: $value lei for $nominal units. For example 100 JPY = 11.0000 MDL.
  *
  * All amounts are decimal strings. Floats are not used anywhere, because they lose bani.
  */
-final readonly class Rate
+final readonly class Rate implements JsonSerializable
 {
     /** BNM gives 4 decimals and nominals up to 1000, so 8 decimals keep the rate of one unit exact. */
     private const int PER_UNIT_SCALE = 8;
@@ -41,6 +42,18 @@ final readonly class Rate
         if (! $isValid) {
             throw new InvalidArgumentException('A rate needs a currency code, a nominal and a value above zero.');
         }
+    }
+
+    /** @return array{currency: string, nominal: int, value: string, date: string, isStale: bool} */
+    public function jsonSerialize(): array
+    {
+        return [
+            'currency' => $this->currency,
+            'nominal' => $this->nominal,
+            'value' => $this->value,
+            'date' => $this->date->format('Y-m-d'),
+            'isStale' => $this->isStale,
+        ];
     }
 
     /** Lei for one unit of the currency, with 8 decimals. */

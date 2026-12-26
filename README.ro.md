@@ -78,6 +78,9 @@ Pentru stocare folosiți `(string) $iban` sau `$iban->value`: este valoarea în 
 `BC "Moldindconbank" S.A.` pentru codul `ML`. În listă sunt și companii de plăți și Trezoreria de Stat.
 Un cod necunoscut dă `null`, iar IBAN-ul rămâne valid. O bancă redenumită are denumirea nouă; o bancă închisă, pe care BNM a scos-o din listă, dă `null`.
 
+Cu `json_encode()`, o valoare verificată devine un șir de caractere în forma sa normalizată. Un curs devine
+un obiect cu `currency`, `nominal`, `value` (un șir zecimal), `date` (YYYY-MM-DD) și `isStale`.
+
 ## Cursurile Băncii Naționale a Moldovei
 
 Cache-ul din acest exemplu: `composer require symfony/cache`. Merge și orice alt cache PSR-16.
