@@ -13,6 +13,20 @@ use PHPUnit\Framework\TestCase;
 
 final class FakeDataTest extends TestCase
 {
+    public function test_checked_values_encode_as_normalized_json_strings(): void
+    {
+        $fake = new FakeData(7);
+        $mobile = $fake->mobile();
+        $idnp = $fake->idnp();
+        $idno = $fake->idno();
+        $iban = $fake->iban();
+        $values = [Phone::parse('0'.substr($mobile, 4)), Idnp::parse($idnp), Idno::parse($idno), Iban::parse($iban)];
+
+        $json = json_encode($values, JSON_THROW_ON_ERROR);
+
+        self::assertSame([$mobile, $idnp, $idno, $iban], json_decode($json, true, flags: JSON_THROW_ON_ERROR));
+    }
+
     public function test_generated_values_pass_the_checks(): void
     {
         $fake = new FakeData(1);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace BazMaster\MoldovaKit;
 
+use JsonSerializable;
 use SensitiveParameter;
 use Stringable;
 
@@ -12,7 +13,7 @@ use Stringable;
  *
  * SensitiveParameter keeps the input out of stack traces: it can be personal data.
  */
-abstract readonly class Value implements Stringable
+abstract readonly class Value implements JsonSerializable, Stringable
 {
     final private function __construct(public string $value) {}
 
@@ -56,6 +57,11 @@ abstract readonly class Value implements Stringable
     }
 
     final public function __toString(): string
+    {
+        return $this->value;
+    }
+
+    final public function jsonSerialize(): string
     {
         return $this->value;
     }

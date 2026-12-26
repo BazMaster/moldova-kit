@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- `json_encode()` now writes checked values as normalized strings instead of objects with a `value` field.
+- Rates keep their decimal string and stale flag. The date is now a `YYYY-MM-DD` string.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added

@@ -19,7 +19,7 @@
 
 ## In progress
 
-- Nothing.
+- JSON output for checked values and rates. Run the Docker checks before release.
 
 ## Next step
 
