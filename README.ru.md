@@ -143,6 +143,23 @@ Bnm::rate('EUR', now()->subDay())->toMdl('19.99');
 Свои правила, например `required`, Laravel переводит отдельно.
 Правила проверяют значение, но не меняют его: сохраняйте `(string) Phone::parse($value)`.
 
+Для запроса формы скопируйте [ContactRequest.php](examples/laravel/ContactRequest.php) в
+`app/Http/Requests`. Метод `rules()` проверяет данные, а `normalizedContact()` возвращает значения для сохранения.
+Замените `authorize()` проверкой прав в вашем приложении. В контроллере укажите тип запроса:
+
+```php
+use App\Http\Requests\ContactRequest;
+use App\Models\Contact;
+
+public function store(ContactRequest $request): Contact
+{
+    return Contact::create($request->normalizedContact());
+}
+```
+
+Пример предполагает, что модель `Contact` разрешает массовое присваивание полей `phone` и `iban`. Верный формат
+не подтверждает существование номера или счёта.
+
 ```bash
 php artisan vendor:publish --tag=moldova-kit-config   # время ожидания, кэш, пауза после сбоя
 php artisan vendor:publish --tag=moldova-kit-lang     # сообщения

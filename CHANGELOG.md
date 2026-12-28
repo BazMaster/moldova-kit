@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- A Laravel form request example that returns normalized phone and IBAN values.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added

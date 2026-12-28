@@ -17,6 +17,9 @@
 
 - The package is on Packagist since 24 December 2026, and the README files no longer need the `composer config` line.
 
+- The Laravel form request example was checked in a Laravel 13 application with synthetic input: valid values were
+  normalized and saved by a temporary model, and invalid input returned HTTP 422.
+
 ## In progress
 
 - Nothing.

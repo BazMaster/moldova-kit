@@ -143,6 +143,23 @@ The messages of these rules are in English, Romanian and Russian and follow the 
 Laravel translates its own rules, such as `required`, separately.
 The rules check the value but do not change it: store `(string) Phone::parse($value)`.
 
+For a form request, copy [ContactRequest.php](examples/laravel/ContactRequest.php) to
+`app/Http/Requests`. Its `rules()` validate the input and `normalizedContact()` returns the values to save.
+Replace its `authorize()` with your application's authorization check. In a controller, type-hint the request:
+
+```php
+use App\Http\Requests\ContactRequest;
+use App\Models\Contact;
+
+public function store(ContactRequest $request): Contact
+{
+    return Contact::create($request->normalizedContact());
+}
+```
+
+This example assumes your `Contact` model allows mass assignment of `phone` and `iban`. A valid format does not
+prove that a number or account exists.
+
 ```bash
 php artisan vendor:publish --tag=moldova-kit-config   # timeout, cache store, pause after a failure
 php artisan vendor:publish --tag=moldova-kit-lang     # messages
