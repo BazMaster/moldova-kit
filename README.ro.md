@@ -143,6 +143,23 @@ Mesajele acestor reguli sunt în engleză, română și rusă și urmează limba
 Regulile proprii, de exemplu `required`, sunt traduse separat de Laravel.
 Regulile verifică valoarea, dar nu o schimbă: salvați `(string) Phone::parse($value)`.
 
+Pentru o cerere de formular, copiați [ContactRequest.php](examples/laravel/ContactRequest.php) în
+`app/Http/Requests`. Metoda `rules()` verifică datele, iar `normalizedContact()` întoarce valorile de salvat.
+Înlocuiți `authorize()` cu verificarea de autorizare a aplicației. Într-un controler, declarați tipul cererii:
+
+```php
+use App\Http\Requests\ContactRequest;
+use App\Models\Contact;
+
+public function store(ContactRequest $request): Contact
+{
+    return Contact::create($request->normalizedContact());
+}
+```
+
+Exemplul presupune că modelul `Contact` permite atribuirea în masă pentru `phone` și `iban`. Un format valid
+nu dovedește că numărul sau contul există.
+
 ```bash
 php artisan vendor:publish --tag=moldova-kit-config   # timp de așteptare, cache, pauza după o eroare
 php artisan vendor:publish --tag=moldova-kit-lang     # mesaje
